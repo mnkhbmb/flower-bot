@@ -136,7 +136,9 @@ export function buildSalaryPdf({ from, to, workers, advances, directors, finance
       heading(`${name} — ирц (${w.days} өдөр, ${w.hours} цаг)`);
       row(['Огноо', 'Ирсэн', 'Гарсан', 'Тэмдэглэл'], D, { bold: true, fill: '#eeeeee', align: ['left', 'left', 'left', 'left'] });
       for (const day of w.detail) {
-        const note = [!day.complete && 'нэг цаг дутуу', day.duplicated && 'давхар бүртгэл'].filter(Boolean).join(', ');
+        const note = day.fromClosing
+          ? 'ирц алга, хаалт хийсэн тул тооцов'
+          : [!day.complete && 'нэг цаг дутуу', day.duplicated && 'давхар бүртгэл'].filter(Boolean).join(', ');
         row([day.date, day.in || '—', day.out || '—', note], D, { align: ['left', 'left', 'left', 'left'] });
       }
     }

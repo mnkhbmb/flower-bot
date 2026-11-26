@@ -40,6 +40,7 @@ export const commands = [
   new SlashCommandBuilder()
     .setName('tsalin')
     .setDescription('Энэ хугацааны цалингийн тооцоо харах')
+    .addBooleanOption(o => o.setName('umnuh').setDescription('Саяхан дууссан хугацааг харах (жнь 26-нд 11~25-ыг)').setRequired(false))
     .toJSON(),
   new SlashCommandBuilder()
     .setName('hansh')

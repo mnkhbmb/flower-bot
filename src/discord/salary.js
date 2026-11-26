@@ -2,7 +2,7 @@ import { EmbedBuilder, AttachmentBuilder } from 'discord.js';
 import { client, WORKERS, DIRECTORS } from './client.js';
 import { logAttendance, getSalaryReport, saveSalaryToSheet, getAdvances, getPeriodReport, getTopSold, getSalaryRates, setSalaryRate, rateFor, getWorkerNames, DEFAULT_DAILY_RATE, getTransactionTotals, listTransactions, getAccountBalances } from '../services/sheets.js';
 import { buildSalaryPdf } from '../services/salaryPdf.js';
-import { ubToday, addDays, salaryPeriodFor } from '../utils/periods.js';
+import { ubToday, addDays, salaryPeriodFor, lastEndedPeriod } from '../utils/periods.js';
 import { bankEmbed, accountName } from './bank.js';
 import { financeEmbed, topSoldEmbed } from './shop.js';
 
@@ -59,7 +59,7 @@ async function buildSalaryEmbed(from, to, { save = false } = {}) {
     netWorkers[name] = { ...data, salary: data.salary - adv };
     return {
       name: `👩 ${name}`,
-      value: `📅 ${data.days} өдөр × ${data.rate.toLocaleString()}₮ · ⏱ ${data.hours} цаг\n${line(data.salary, adv)}`,
+      value: `📅 ${data.days} өдөр${data.fromClosing ? ` (${data.fromClosing} нь хаалтаас)` : ''} × ${data.rate.toLocaleString()}₮ · ⏱ ${data.hours} цаг\n${line(data.salary, adv)}`,
       inline: false,
     };
   });
@@ -143,20 +143,35 @@ function attendanceEmbed(report) {
   const fields = Object.entries(report.workers).map(([name, data]) => {
     const lines = data.detail.map(dd => {
       const day = dd.date.slice(5);                       // "2026-08-05" → "08-05"
+      if (dd.fromClosing) return `\`${day}\` 📋 ирц алга — хаалт хийсэн тул тооцов`;
       const inT = dd.in || '⚠️ —';
       const outT = dd.out || '⚠️ —';
-      return `\`${day}\` ${inT} → ${outT}${dd.duplicated ? '  🔁' : ''}`;
+      return `\`${day}\` ${inT} → ${outT}${dd.closed ? '  🧾' : ''}${dd.duplicated ? '  🔁' : ''}`;
     });
     let value = lines.join('\n') || 'Бүртгэл алга';
     if (value.length > 1000) value = value.slice(0, 1000) + '\n…';
     return { name: `👩 ${name} — ${data.days} өдөр`, value, inline: false };
   });
 
+  // Тулгалтын анхааруулга
+  const warn = [];
+  for (const u of report.unknownClosers || []) {
+    warn.push(`❓ **${u.name}** хаалт хийсэн (${u.dates.map(x => x.slice(5)).join(', ')}) боловч Ирц дээр ийм нэр алга — цалинд нэмээгүй. Нэрээ шалгана уу.`);
+  }
+  if (report.noClosing?.length) {
+    warn.push(`🧾 Ирцтэй боловч хаалт хийгдээгүй өдөр: ${report.noClosing.map(x => x.slice(5)).join(', ')}`);
+  }
+  if (warn.length) {
+    let value = warn.join('\n');
+    if (value.length > 1000) value = value.slice(0, 1000) + '…';
+    fields.push({ name: '🔎 Ирц ба хаалтын тулгалт', value, inline: false });
+  }
+
   return new EmbedBuilder()
     .setColor(0x5865F2)
     .setTitle('📋 Ирцийн задаргаа')
     .addFields(fields.length ? fields : [{ name: 'Ирц', value: 'Бүртгэл алга', inline: false }])
-    .setFooter({ text: '⚠️ = цаг бүртгэгдээгүй · 🔁 = тухайн өдөр давхар бүртгэгдсэн' })
+    .setFooter({ text: '⚠️ = цаг бүртгэгдээгүй · 🧾 = тэр өдөр хаалт хийсэн · 📋 = ирцгүй, хаалтаар тооцсон · 🔁 = давхар бүртгэл' })
     .setTimestamp();
 }
 
@@ -214,7 +229,7 @@ export async function handleSalaryInteraction(interaction) {
   if (interaction.commandName === 'tsalin') {
     await interaction.deferReply();
     try {
-      const { from, to } = getSalaryPeriod();
+      const { from, to } = interaction.options.getBoolean('umnuh') ? lastEndedPeriod() : getSalaryPeriod();
       const { embeds, files } = await buildSalaryEmbed(from, to, { save: false });
       await interaction.editReply({ embeds, files });
     } catch (err) {

@@ -4,6 +4,8 @@ import { JWT } from 'google-auth-library';
 import { findAliasGroup, NON_FLOWER } from '../config/aliases.js';
 import { zeelAmount, loanBalances, accountBalances } from '../utils/ledger.js';
 import { parseCountText, buildStockCount, nameMatchScore } from '../utils/stockCount.js';
+import { mergeAttendance } from '../utils/attendance.js';
+import { ubToday } from '../utils/periods.js';
 
 // Хамгийн их зарагдсан бараа — "Хаалт задаргаа" tab-аас (Төрөл = Зарсан).
 // Янз бүрээр бичсэн товчлолыг alias толиор нэг нэр дор нэгтгэнэ.
@@ -102,7 +104,7 @@ export async function logAttendance(name, type) {
   const d = await ensureLoaded();
   const sheet = d.sheetsByTitle['Ирц'];
   const now = new Date();
-  const date = now.toISOString().slice(0, 10);
+  const date = ubToday(now.getTime());   // Улаанбаатарын огноо
   const time = now.toLocaleTimeString('mn-MN', { timeZone: 'Asia/Ulaanbaatar', hour: '2-digit', minute: '2-digit' });
 
   if (type === 'in') {
@@ -159,57 +161,56 @@ export async function getSalaryReport(from, to, exclude = []) {
   const rows = await sheet.getRows();
   const rates = await getSalaryRates();
 
-  // Нэг ажилтны нэг өдрийг НЭГ л удаа тоолно — давхар бүртгэлийг огноогоор нэгтгэж,
-  // хамгийн эрт ирсэн / хамгийн орой гарсан цагийг авна.
-  const byPerson = new Map();   // нэр → Map(огноо → { in, out, rows })
-  for (const r of rows) {
-    const date = String(r.get('Огноо') || '').trim();
-    const name = String(r.get('Ажилтан') || '').trim();
-    if (!name || !date || date < from || date > to) continue;
-    if (exclude.includes(name)) continue;
+  const attendance = rows.map(r => ({
+    date: String(r.get('Огноо') || '').trim(),
+    name: String(r.get('Ажилтан') || '').trim(),
+    in: toMinutes(r.get('Ирсэн цаг')),
+    out: toMinutes(r.get('Гарсан цаг')),
+  }));
 
-    const inM = toMinutes(r.get('Ирсэн цаг'));
-    const outM = toMinutes(r.get('Гарсан цаг'));
-    if (inM == null && outM == null) continue;   // хоосон мөр
-
-    if (!byPerson.has(name)) byPerson.set(name, new Map());
-    const days = byPerson.get(name);
-    const day = days.get(date) || { in: null, out: null, rows: 0 };
-    day.rows++;
-    if (inM != null && (day.in == null || inM < day.in)) day.in = inM;
-    if (outM != null && (day.out == null || outM > day.out)) day.out = outM;
-    days.set(date, day);
+  // Өдрийн хаалт — ирц бүртгээгүй ч хаалт хийсэн өдрийг ажилласан гэж тооцно
+  let closings = [];
+  const haalt = findSheet(d, 'Өдрийн хаалт');
+  if (haalt) {
+    try {
+      closings = (await haalt.getRows()).map(r => ({
+        date: String(r.get('Огноо') || '').trim(),
+        name: String(r.get('Ажилтан') || '').trim(),
+      }));
+    } catch (err) {
+      console.error('Хаалт унших алдаа (цалин):', err.message);
+    }
   }
 
-  const result = {};
-  for (const [name, days] of byPerson) {
-    let totalMinutes = 0;
-    const detail = [];
+  // Нэг ажилтны нэг өдрийг НЭГ л удаа тоолно (давхар бүртгэлийг нэгтгэнэ)
+  const merged = mergeAttendance({ attendance, closings, from, to, exclude });
 
-    for (const date of [...days.keys()].sort()) {
-      const day = days.get(date);
+  const result = {};
+  for (const [name, days] of merged.people) {
+    let totalMinutes = 0;
+    const detail = days.map(day => {
       // Хоёр цаг хоёулаа байвал л цагийг тооцно; өдөр нь аль нэг нь байхад тоологдоно
-      if (day.in != null && day.out != null && day.out > day.in) {
-        totalMinutes += day.out - day.in;
-      }
-      detail.push({
-        date,
+      if (day.in != null && day.out != null && day.out > day.in) totalMinutes += day.out - day.in;
+      return {
+        date: day.date,
         in: fmtTime(day.in),
         out: fmtTime(day.out),
         complete: day.in != null && day.out != null,
         duplicated: day.rows > 1,
-      });
-    }
-
+        closed: day.closed,
+        fromClosing: day.fromClosing,
+      };
+    });
     result[name] = {
       days: detail.length,
+      fromClosing: detail.filter(x => x.fromClosing).length,
       hours: (totalMinutes / 60).toFixed(1),
       rate: rateFor(rates, name),
       salary: detail.length * rateFor(rates, name),
       detail,
     };
   }
-  return { from, to, workers: result };
+  return { from, to, workers: result, unknownClosers: merged.unknownClosers, noClosing: merged.noClosing };
 }
 
 // Бараа таталт хадгалах
@@ -311,7 +312,7 @@ export async function saveHaalt(data) {
     console.error('❌ "Өдрийн хаалт" tab олдсонгүй. Tab-ууд:', Object.keys(d.sheetsByTitle));
     throw new Error('Өдрийн хаалт tab олдсонгүй');
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = ubToday();   // Улаанбаатарын огноо
   await sheet.addRow({
     'Огноо':        today,
     'Ажилтан':      data.name,
