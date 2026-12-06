@@ -49,5 +49,20 @@ app.get('/logo.jpg', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'logo.jpg'
 app.get('/chat.js', (req, res) => res.type('js').send(''));   // чат энэ шалгалтад хамаарахгүй
 app.post('/api/orders', express.json(), (req, res) => res.json({ ok: true, orderId: 'W-20261206-1284' }));
 
+// /baglaa — өгөгдлийн хил нь localStorage дахь ноорог (lp_baglaa_v1). ?data=<төлөв> үед хуудасны скриптээс өмнө тавина.
+const BAGLAA_STATES = ['demo', 'worst', 'longword', 'newline', 'one'];
+const BAGLAA_LABELS = { demo: 'Demo data', worst: 'Worst case', longword: 'Урт үг', newline: 'Мөр шилжилт', one: 'One' };
+app.get('/baglaa', (req, res) => {
+  const drafts = JSON.parse(fs.readFileSync(path.join(FIX_DIR, 'baglaa-drafts.json'), 'utf8'));
+  const s = BAGLAA_STATES.includes(req.query.data) ? req.query.data : 'demo';
+  const seed = `<script>try{${s === 'demo' ? "localStorage.removeItem('lp_baglaa_v1')"
+    : `localStorage.setItem('lp_baglaa_v1',${JSON.stringify(JSON.stringify(drafts[s]))})`}}catch(e){}</script>`;
+  const toggle = TOGGLE.replace(/<a href[\s\S]*?<\/div>/, BAGLAA_STATES.map(k =>
+    `<a href="?data=${k}" data-s="${k}" style="padding:5px 10px;border-radius:999px;color:#222;text-decoration:none">${BAGLAA_LABELS[k]}</a>`).join('') + '\n</div>');
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'baglaa.html'), 'utf8');
+  res.type('html').send(html.replace('<body>', '<body>' + seed).replace('</body>', toggle + '\n</body>'));
+});
+app.get('/api/flowers/top', (req, res) => res.json({ flowers: ['сарнай', 'лили', 'гербера', 'удвал'] }));
+
 const port = Number(process.env.BREAK_UI_PORT || 3100);
 app.listen(port, () => console.log(`break-ui: http://localhost:${port}/zagvar?data=worst`));

@@ -358,7 +358,7 @@
         .map(function (s) { return { id: s.id, x: clamp(+s.x, BOUNDS.x0, BOUNDS.x1), y: clamp(+s.y, BOUNDS.y0, BOUNDS.y1) }; });
       if (byId(PAPERS, d.paperId)) paperId = d.paperId;
       if (byId(RIBBONS, d.ribbonId)) ribbonId = d.ribbonId;
-      message = String(d.message || '').slice(0, MSG_MAX);
+      message = cutText(d.message, MSG_MAX);
       return true;
     } catch (e) { return false; }
   }
@@ -398,17 +398,61 @@
     }
     return out;
   }
-  function wrapText(str, maxLen, maxLines) {
-    var words = String(str).trim().split(/\s+/), lines = [], cur = '';
-    words.forEach(function (w) {
-      while (w.length > maxLen) { if (cur) { lines.push(cur); cur = ''; } lines.push(w.slice(0, maxLen)); w = w.slice(maxLen); }
-      if (!w) return;
-      if (!cur) cur = w;
-      else if ((cur + ' ' + w).length <= maxLen) cur += ' ' + w;
-      else { lines.push(cur); cur = w; }
+  // UTF-16 хязгаараар тасдахдаа emoji-г хагалахгүй
+  function cutText(s, n) {
+    s = String(s || ''); if (s.length <= n) return s;
+    var c = s.slice(0, n); return /[\uD800-\uDBFF]$/.test(c) ? c.slice(0, -1) : c;
+  }
+  // Картын текстийг бодит өргөнөөр нь задална: мөр шилжилтийг хадгална, багтахгүй бол үсгийг жижигрүүлнэ
+  var CARD = { w: 106, textW: 92, minH: 68, maxH: 84, pad: 24, font: '"Golos Text", sans-serif', sizes: [10.5, 9.5, 8.5, 7.5] };
+  var measureCtx = null;
+  function textWidth(str, size) {
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    // PNG болгохдоо SVG зураг вэб фонтгүй (sans-serif) зурагддаг тул хоёулангийнх нь өргөнийг авна
+    measureCtx.font = '600 ' + size + 'px ' + CARD.font;
+    var w = measureCtx.measureText(str).width;
+    measureCtx.font = '600 ' + size + 'px sans-serif';
+    return Math.max(w, measureCtx.measureText(str).width);
+  }
+  function graphemes(s) {
+    if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter().segment(s), function (g) { return g.segment; });
+    return Array.from(s);
+  }
+  function wrapMeasured(paragraphs, size) {
+    var lines = [], maxW = CARD.textW;
+    paragraphs.forEach(function (para) {
+      var cur = '';
+      para.split(/\s+/).filter(Boolean).forEach(function (w) {
+        var next = cur ? cur + ' ' + w : w;
+        if (textWidth(next, size) <= maxW) { cur = next; return; }
+        if (cur) { lines.push(cur); cur = ''; }
+        // Нэг үг өөрөө багтахгүй бол зураастай таслана
+        while (textWidth(w, size) > maxW) {
+          var g = graphemes(w), k = g.length - 1;
+          while (k > 1 && textWidth(g.slice(0, k).join('') + '-', size) > maxW) k--;
+          lines.push(g.slice(0, k).join('') + '-'); w = g.slice(k).join('');
+        }
+        cur = w;
+      });
+      if (cur) lines.push(cur);
     });
-    if (cur) lines.push(cur);
-    return lines.slice(0, maxLines);
+    return lines;
+  }
+  function layoutCard(msg) {
+    var paragraphs = String(msg).split(/\r?\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+    var best = null;
+    for (var i = 0; i < CARD.sizes.length; i++) {
+      var size = CARD.sizes[i], lineH = size * 1.25, lines = wrapMeasured(paragraphs, size);
+      best = { size: size, lineH: lineH, lines: lines };
+      if (lines.length * lineH + CARD.pad <= CARD.maxH) break;
+    }
+    var max = Math.floor((CARD.maxH - CARD.pad) / best.lineH);
+    if (best.lines.length > max) {   // 60 тэмдэгтэд бараг тохиолдохгүй — тохиолдвол дутуу гэдгийг ил харуулна
+      best.lines = best.lines.slice(0, max);
+      best.lines[max - 1] = best.lines[max - 1].replace(/.?$/, '…');
+    }
+    best.h = Math.max(CARD.minH, Math.min(CARD.maxH, Math.ceil(best.lines.length * best.lineH + CARD.pad)));
+    return best;
   }
   function scene(forExport) {
     var paper = byId(PAPERS, paperId), ribbon = byId(RIBBONS, ribbonId), n = stems.length, out = '';
@@ -440,15 +484,17 @@
            poly('196,342 185,374 197,367', ribbon.fill) + poly('204,342 215,374 203,367', ribbon.fill) +
            poly('200,335 171,318 171,352', ribbon.fill) + poly('200,335 229,318 229,352', ribbon.fill) +
            '<rect x="193" y="328" width="14" height="14" fill="' + ribbon.fill + '" stroke="' + INK + '" stroke-width="2.5"/>';
-    var lines = message.trim() ? wrapText(message, 16, 4) : [];
-    if (lines.length) {
+    var card = message.trim() ? layoutCard(message) : null;
+    if (card && card.lines.length) {
       out += '<line x1="206" y1="338" x2="279" y2="356" stroke="' + INK + '" stroke-width="1.5"/>' +
-             '<g transform="translate(270,346) rotate(7)"><rect width="106" height="68" fill="#FFFDF8" stroke="' + INK +
+             '<g transform="translate(270,346) rotate(7)"><rect width="' + CARD.w + '" height="' + card.h + '" fill="#FFFDF8" stroke="' + INK +
              '" stroke-width="2.5"/><circle cx="9" cy="9" r="3" fill="' + INK + '"/>';
-      var y0 = 40 - (lines.length - 1) * 6.5;
-      lines.forEach(function (ln, li) {
-        out += '<text x="55" y="' + (y0 + li * 13).toFixed(1) + '" text-anchor="middle" fill="#3A2A2E" ' +
-               'font-family="Golos Text, sans-serif" font-size="10.5" font-weight="600">' + esc(ln) + '</text>';
+      var y0 = card.h / 2 + 6 - (card.lines.length - 1) * card.lineH / 2;
+      card.lines.forEach(function (ln, li) {
+        // Хэмжилт бага зэрэг зөрвөл (фонт ачаалагдаагүй гэх мэт) картаас гаргахгүй шахна
+        var fit = textWidth(ln, card.size) > CARD.textW + 2 ? ' textLength="' + CARD.textW + '" lengthAdjust="spacingAndGlyphs"' : '';
+        out += '<text x="' + (CARD.w / 2 + 2) + '" y="' + (y0 + li * card.lineH).toFixed(1) + '" text-anchor="middle" fill="#3A2A2E" ' +
+               'font-family="Golos Text, sans-serif" font-size="' + card.size + '" font-weight="600"' + fit + '>' + esc(ln) + '</text>';
       });
       out += '</g>';
     }
@@ -567,7 +613,7 @@
   });
   tray.addEventListener('input', function (e) {
     if (e.target.id !== 'msg') return;
-    message = e.target.value.slice(0, MSG_MAX);
+    message = cutText(e.target.value, MSG_MAX);
     $('msgCount').textContent = message.length + ' / ' + MSG_MAX;
     renderStage(); saveDraft();
   });
@@ -803,6 +849,8 @@
   setDelivery(false);
   renderAll();
   renderTray();
+  // Фонт ачаалагдсаны дараа картын текстийг дахин хэмжинэ
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (message.trim()) renderStage(); });
 
   // Их зарагддаг цэцгийг эхэнд нь гаргана (сүүлийн 30 хоногийн хаалтаас)
   fetch('/api/flowers/top').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
