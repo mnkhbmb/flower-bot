@@ -59,13 +59,16 @@
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   @media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
   @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .card { display: block; width: 100%; padding: 0; text-align: left; cursor: pointer;
+  .card { position: relative; display: block; width: 100%; min-width: 0; padding: 0; text-align: left; cursor: pointer;
           background: var(--panel); border: 2px solid var(--line); box-shadow: 3px 3px 0 var(--line); }
   .card:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
   .card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: var(--photo); }
-  .card .nm { padding: 8px 10px 9px; font-weight: 600; font-size: 13.5px; line-height: 1.3; border-top: 2px solid var(--line);
-              display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
-  .card .nm small { flex: none; font-weight: 500; color: var(--muted); font-size: 11.5px; }
+  /* Нэр 2 мөрөөс хэтэрвэл тасална (бүтэн нэр нь title-д), зайгүй урт үгийг ч таслана */
+  .card .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+              padding: 8px 10px 0; margin-bottom: 9px; font-weight: 600; font-size: 13.5px; line-height: 1.3;
+              border-top: 2px solid var(--line); overflow-wrap: anywhere; }
+  .card .cnt { position: absolute; top: 6px; right: 6px; padding: 2px 6px; font-size: 11px; font-weight: 600;
+               white-space: nowrap; background: var(--panel); color: var(--ink); border: 2px solid var(--line); }
   .empty { color: var(--muted); padding: 30px 0; text-align: center; }
 
   /* Дэлгэрэнгүй */
@@ -79,7 +82,9 @@
   .pager i { width: 9px; height: 9px; border: 2px solid var(--line); background: var(--panel); }
   .pager i.on { background: var(--accent); }
   .detail h1 { font-size: 22px; margin-top: 10px; }
-  .meta { color: var(--muted); margin: 0 0 4px; }
+  .meta { color: var(--muted); margin: 0 0 4px; white-space: pre-line; overflow-wrap: anywhere; }
+  .detail h1, .recap b { overflow-wrap: anywhere; }
+  .nophoto { flex: 0 0 100%; aspect-ratio: 4 / 5; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
   .price { font-weight: 600; margin: 8px 0 14px; }
 
   .btn { padding: 13px 18px; font-weight: 700; cursor: pointer; border: 2px solid var(--line);
@@ -253,14 +258,23 @@
   function renderGrid() {
     var list = items.filter(function (i) { return cat === 'all' || i.cat === cat; });
     $('grid').innerHTML = list.map(function (i) {
-      return '<button class="card" type="button" data-id="' + i.id + '">' +
-             '<img src="/b/' + i.id + '-s.jpg" alt="' + esc(i.name) + '" loading="lazy" width="480" height="600">' +
-             '<span class="nm"><span>' + esc(i.name) + '</span>' +
-             (i.photos.length > 1 ? '<small>' + i.photos.length + ' зураг</small>' : '') + '</span></button>';
+      return '<button class="card" type="button" data-id="' + esc(i.id) + '" title="' + esc(i.name) + '">' +
+             '<img src="/b/' + encodeURIComponent(i.id) + '-s.jpg" alt="' + esc(i.name) + '" loading="lazy" width="480" height="600">' +
+             (i.photos.length > 1 ? '<span class="cnt">' + i.photos.length + ' зураг</span>' : '') +
+             '<span class="nm">' + esc(i.name) + '</span></button>';
     }).join('');
-    $('empty').hidden = list.length > 0;
-    if (!list.length) $('empty').textContent = 'Энэ ангилалд баглаа алга.';
+    syncEmpty();
   }
+  function syncEmpty() {
+    var any = $('grid').querySelector('.card:not([hidden])');
+    $('empty').hidden = !!any;
+    if (!any) $('empty').textContent = cat === 'all' ? 'Одоогоор баглаа алга.' : 'Энэ ангилалд баглаа алга.';
+  }
+  // Зураг нь ороогүй баглааг жагсаалтаас нууна
+  $('grid').addEventListener('error', function (e) {
+    var c = e.target.closest && e.target.closest('.card'); if (!c) return;
+    c.hidden = true; syncEmpty();
+  }, true);
   $('chips').addEventListener('click', function (e) {
     var b = e.target.closest('.chipf'); if (!b) return;
     cat = b.getAttribute('data-cat'); renderChips(); renderGrid();
@@ -278,12 +292,22 @@
       return '<img src="/b/' + p + '" alt="' + esc(current.name) + ', зураг ' + (k + 1) + '"' + (k ? ' loading="lazy"' : '') + '>';
     }).join('');
     shots.scrollLeft = 0;
-    $('pager').innerHTML = current.photos.length > 1
-      ? current.photos.map(function (_, k) { return '<i class="' + (k === 0 ? 'on' : '') + '"></i>'; }).join('') : '';
+    renderPager();
     $('dName').textContent = current.name;
     $('dDesc').textContent = current.desc || '';
     show('vDetail');
   }
+  function renderPager() {
+    var n = $('shots').querySelectorAll('img').length;
+    $('pager').innerHTML = n > 1 ? Array.apply(null, Array(n)).map(function (_, k) { return '<i class="' + (k === 0 ? 'on' : '') + '"></i>'; }).join('') : '';
+  }
+  // Ачаалагдаагүй зургийг хасна; нэг ч зураг үлдээгүй бол хоосон хайрцгийн оронд бичиг харуулна
+  $('shots').addEventListener('error', function (e) {
+    if (e.target.tagName !== 'IMG') return;
+    e.target.remove();
+    if (!$('shots').querySelector('img')) $('shots').innerHTML = '<div class="nophoto">Зураг удахгүй орно</div>';
+    renderPager();
+  }, true);
   $('shots').addEventListener('scroll', function () {
     var s = $('shots'), k = Math.round(s.scrollLeft / Math.max(1, s.clientWidth));
     [].forEach.call($('pager').children, function (d, i) { d.className = i === k ? 'on' : ''; });
@@ -389,6 +413,10 @@
   setDelivery(false);
   fetch('/catalog.json').then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (data) {
     items = data.filter(function (i) { return i && i.id && i.photos && i.photos.length; });
+    items.forEach(function (i) {
+      if (!CATS.some(function (c) { return c[0] === i.cat; }))
+        console.warn('catalog.json: "' + i.id + '" баглааны ангилал "' + i.cat + '" шүүлтүүрт алга — зөвхөн "Бүгд"-д харагдана.');
+    });
     renderChips(); renderGrid(); route();
   }).catch(function () { $('empty').textContent = 'Баглаануудыг ачаалж чадсангүй. Хуудсаа дахин ачаална уу.'; });
 })();
