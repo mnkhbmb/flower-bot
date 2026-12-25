@@ -5,6 +5,9 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
+import QRCode from 'qrcode';
+import { normalizeGreeting, greetingIdFrom } from '../src/utils/greeting.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -63,6 +66,25 @@ app.get('/baglaa', (req, res) => {
   res.type('html').send(html.replace('<body>', '<body>' + seed).replace('</body>', toggle + '\n</body>'));
 });
 app.get('/api/flowers/top', (req, res) => res.json({ flowers: ['сарнай', 'лили', 'гербера', 'удвал'] }));
+
+// QR мэндчилгээ — Sheets-ийн оронд санах ой. /kiosk?key=dev, /m/worst01 гэх мэт.
+const greetings = new Map(Object.entries(JSON.parse(fs.readFileSync(path.join(FIX_DIR, 'greetings.json'), 'utf8'))));
+app.get('/kiosk', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'kiosk.html')));
+app.get('/m/:id', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'mendchilgee.html')));
+app.post('/api/kiosk/greetings', express.json(), async (req, res) => {
+  if (req.get('x-kiosk-key') !== 'dev') return res.status(401).json({ error: 'Энэ төхөөрөмж kiosk-д бүртгэгдээгүй байна.', code: 'key' });
+  const r = normalizeGreeting(req.body);
+  if (!r.ok) return res.status(400).json({ error: r.error });
+  const id = greetingIdFrom(crypto.randomBytes(6));
+  greetings.set(id, r.value);
+  const url = `${req.protocol}://${req.get('host')}/m/${id}`;
+  res.json({ id, url, qr: await QRCode.toString(url, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 }) });
+});
+app.get('/api/greetings/:id', (req, res) => {
+  const g = greetings.get(req.params.id);
+  if (req.params.id === 'err50000') return res.status(500).json({ error: 'server' });
+  return g ? res.json(g) : res.status(404).json({ error: 'not_found' });
+});
 
 const port = Number(process.env.BREAK_UI_PORT || 3100);
 app.listen(port, () => console.log(`break-ui: http://localhost:${port}/zagvar?data=worst`));

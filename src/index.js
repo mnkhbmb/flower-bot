@@ -13,6 +13,7 @@ import { getTopSold } from './services/sheets.js';
 import { ubToday, addDays } from './utils/periods.js';
 import { handleWebOrder } from './handlers/webOrder.js';
 import { handleWebChat } from './handlers/webChat.js';
+import { handleCreateGreeting, handleGetGreeting } from './handlers/greeting.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -34,6 +35,12 @@ app.get('/trivia.json', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'trivia
 app.get('/logo.jpg', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'logo.jpg'), { maxAge: '7d' }));
 app.post('/api/orders', handleWebOrder);
 app.post('/api/chat', handleWebChat);
+
+// --- QR мэндчилгээ: дэлгүүрийн kiosk (/kiosk) → хүлээн авагчийн хуудас (/m/<id>) ---
+app.get('/kiosk', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'kiosk.html')));
+app.get('/m/:id', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'mendchilgee.html')));
+app.post('/api/kiosk/greetings', handleCreateGreeting);
+app.get('/api/greetings/:id', handleGetGreeting);
 app.get('/chat.js', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'chat.js'), { maxAge: '10m' }));
 
 // --- Их зарагддаг цэцгийн эрэмбэ (пиксел баглааны сайтад) ---

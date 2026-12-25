@@ -11,7 +11,7 @@ npm run dev       # run with --watch (auto-restart on file changes)
 npm test          # node --test: test/*.test.js
 ```
 
-Tests use Node's built-in runner (no extra dependency). They cover pure logic only: `src/utils/` (`periods.js`, `ledger.js`, `stockCount.js`, `attendance.js`), `bankParser.js`, `bankCategories.js` and the salary PDF. Logic that needs testing should live in `src/utils/` (pure functions, no Sheets/Discord/Anthropic calls). No linter is configured. ES modules (`"type": "module"`), so all relative imports use `.js` extensions.
+Tests use Node's built-in runner (no extra dependency). They cover pure logic only: `src/utils/` (`periods.js`, `ledger.js`, `stockCount.js`, `attendance.js`), `bankParser.js`, `bankCategories.js`, the salary PDF, `utils/greeting.js` and `public/catalog.json` (`test/catalog.test.js`). `node scripts/break-ui.mjs` (port 3100, dev only) serves `/zagvar`, `/baglaa`, `/kiosk`, `/m/:id` with worst-case fixtures from `test/fixtures/` and no Sheets. Logic that needs testing should live in `src/utils/` (pure functions, no Sheets/Discord/Anthropic calls). No linter is configured. ES modules (`"type": "module"`), so all relative imports use `.js` extensions.
 
 ## Architecture
 
@@ -20,8 +20,8 @@ One Node.js process (`src/index.js`): an Express server plus a Discord bot, IMAP
 - **Express** (`src/index.js`)
   - `GET /`: health check (still required by the host).
   - `GET /webhook` (FB verification with `FB_VERIFY_TOKEN`), `POST /webhook`: Messenger **and Instagram DM** events (`object` is `page` or `instagram`, same shape) go to `handleMessage`. Echo messages not sent by the bot (`wasSentByBot`) mean a staff member replied by hand, and `pauseForHuman` silences the bot for that user for 2 hours.
-  - Website (`public/`): `/baglaa` (pixel-bouquet builder), `/zagvar` (ready-made bouquets, data in `public/catalog.json`, images in `public/b/`), `/test`, `/trivia` (+ `/trivia.json`), `/logo.jpg`, `/chat.js` (embeddable AI chat widget), `/privacy`.
-  - API: `POST /api/orders` → `handlers/webOrder.js` (validates against `config/pixelCatalog.js` / `catalog.json`, rate-limited per IP, writes to Sheets, posts to Discord); `POST /api/chat` → `handlers/webChat.js` (AI chat with per-IP and global daily limits); `GET /api/flowers/top` (names of top-selling flowers, 10-min cache).
+  - Website (`public/`): `/baglaa` (pixel-bouquet builder), `/zagvar` (ready-made bouquets, data in `public/catalog.json`, images in `public/b/`), `/test`, `/trivia` (+ `/trivia.json`), `/logo.jpg`, `/chat.js` (embeddable AI chat widget), `/privacy`, `/kiosk` (in-shop tablet: write a greeting, get a QR to print and stick on the bouquet), `/m/:id` (animated greeting the recipient opens by scanning the QR).
+  - API: `POST /api/orders` → `handlers/webOrder.js` (validates against `config/pixelCatalog.js` / `catalog.json`, rate-limited per IP, writes to Sheets, posts to Discord); `POST /api/chat` → `handlers/webChat.js` (AI chat with per-IP and global daily limits); `GET /api/flowers/top` (names of top-selling flowers, 10-min cache); `POST /api/kiosk/greetings` → `handlers/greeting.js` (only with the `X-Kiosk-Key` header = `KIOSK_KEY`; fails closed when unset; returns the QR as SVG from the `qrcode` package), `GET /api/greetings/:id` (8-char unguessable base64url id, cached in memory, Sheets is the source of truth).
 - **Messenger order flow** (`src/handlers/orderFlow.js`): in-memory `Map<psid, session>` state machine; steps in `config/catalog.js` `STEPS`: `PICK_FLOWER → PICK_QTY → PICK_DELIVERY → ASK_NAME → ASK_PHONE → (ASK_ADDRESS) → CONFIRM`, plus `AI_CHAT` mode. `messenger.js` sends via the Graph API.
 - **AI** (Anthropic SDK): `services/aiChat.js` answers free-form customer questions (Messenger AI mode and the website chat) and estimates prices from photos; text model from `AI_CHAT_MODEL` with a hard-coded fallback. `services/vision.js` reads supplier invoices (images/PDF) posted in the #бараа-таталт channel.
 - **Bank transactions**: `services/mailPoller.js` is a generic read-only IMAP poller (every 2 min; last UID stored in Sheets). `gmail.js` reads bank notifications from a Gmail label (XacBank, where the POS deposits arrive; its details are in a PDF attachment); `yahoo.js` reads Khan Bank notifications from a Yahoo mailbox. `bankParser.js` parses the emails, `config/bankCategories.js` guesses a category, `bankTx.js` stores the transaction, records advances as loans and posts it to Discord with a category select menu.
@@ -51,7 +51,7 @@ One Node.js process (`src/index.js`): an Express server plus a Discord bot, IMAP
 ### Google Sheet tabs
 
 - Must exist: `Захиалга`, `Ирц`, `Цалин`, `Агуулах`, `Бараа таталт`, `Өдрийн хаалт`, `Хаалт задаргаа` (the last two are matched case-insensitively). Columns are matched by header name; see HANDOVER.md for the column lists.
-- Created automatically when missing: `Тохиргоо` (key/value settings: `yuan_hansh`, `tsalin:<name>`, `uldegdel:<account>`, `harilcagch:<counterparty>`, mail-poller last UIDs), `Зээл`, `Тооллого` (one row per counted item: `Өмнөх тоо` = stock on record at that moment, `Тоолсон`, `Зөрүү`, `Засагдсан`), `Гүйлгээ` (missing columns are appended).
+- Created automatically when missing: `Тохиргоо` (key/value settings: `yuan_hansh`, `tsalin:<name>`, `uldegdel:<account>`, `harilcagch:<counterparty>`, mail-poller last UIDs), `Зээл`, `Мэндчилгээ` (QR greetings: `ID`, `Огноо`, `Загвар`, `Хэнд`, `Мэндчилгээ`, `Хэнээс`), `Тооллого` (one row per counted item: `Өмнөх тоо` = stock on record at that moment, `Тоолсон`, `Зөрүү`, `Засагдсан`), `Гүйлгээ` (missing columns are appended).
 - `Захиалга` headers: `Захиалгын #`, `Огноо`, `Харилцагч`, `Утас`, `Цэцэг / Баглаа`, `Тоо`, `Нэгж үнэ`, `Хүргэлт эсэх`, `Хаяг`, `Хүргэх огноо`, `Статус`, `Төлбөр`, `Эх сурвалж`, `Тэмдэглэл`.
 
 ## Configuration
@@ -73,6 +73,7 @@ All runtime config is in environment variables (`.env` locally, Railway Variable
 | `YAHOO_USER`, `YAHOO_APP_PASSWORD`, `YAHOO_SHOP_ACCOUNT`, `YAHOO_FROM`, `YAHOO_FOLDER` | Yahoo poller; refuses to start without `YAHOO_SHOP_ACCOUNT` (`number:label,...`) |
 | `BANK_OWN_ACCOUNTS` | shop accounts; transfers between them are not income/expense |
 | `POS_FEE_PERCENT` | POS bank fee in reconciliation (default 1) |
+| `KIOSK_KEY` | in-shop greeting kiosk; the tablet opens `/kiosk?key=<value>` once (stored in localStorage) |
 
 ## Key customization points
 

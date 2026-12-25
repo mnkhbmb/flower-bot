@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>QR мэндчилгээ — La Paradiso</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=League+Spartan:wght@800&family=Montserrat:wght@700;800&display=swap">
+<style>
+  /* Дэлгүүрийн tablet: мэндчилгээ бичих → QR → хэвлэх → дараагийн үйлчлүүлэгчид цэвэрлэнэ */
+  :root { --bg: #FDF0F2; --panel: #FFFFFF; --ink: #2B1A1D; --muted: #7A5F65; --line: #2B1A1D;
+          --accent: #E23B41; --accent-ink: #FFFFFF; --soft: #FFE1E4; --brand: #FF5757; --bad: #B3261E; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: "Golos Text", system-ui, sans-serif; font-size: 17px; line-height: 1.45;
+         -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px;
+         border-bottom: 2px solid var(--line); background: var(--panel); }
+  .brand { font-family: "League Spartan", "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 22px; color: var(--brand); white-space: nowrap; }
+  .tag { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 22px 18px 40px; }
+  h1 { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 28px; line-height: 1.15; margin: 0 0 6px; text-wrap: balance; }
+  .lede { color: var(--muted); margin: 0 0 20px; }
+
+  .themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+  @media (max-width: 520px) { .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .th { padding: 14px 8px; border: 2px solid var(--line); background: var(--panel); box-shadow: 3px 3px 0 var(--line);
+        font-weight: 700; font-size: 15px; cursor: pointer; display: grid; gap: 2px; justify-items: center; text-align: center; }
+  .th span { font-size: 26px; line-height: 1; }
+  .th[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .th:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
+
+  .f { margin-bottom: 16px; }
+  .f label { display: block; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .f label small { font-weight: 500; color: var(--muted); }
+  .f input, .f textarea { width: 100%; font-size: 18px; padding: 13px 14px; background: var(--panel);
+                          border: 2px solid var(--line); border-radius: 0; min-height: 54px; }
+  .f textarea { min-height: 150px; resize: vertical; }
+  .cnt { font-size: 13px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .err { color: var(--bad); font-weight: 600; margin: 0 0 12px; }
+
+  .btn { display: block; width: 100%; padding: 16px 18px; font-weight: 800; font-size: 18px; cursor: pointer;
+         border: 2px solid var(--line); background: var(--panel); box-shadow: 3px 3px 0 var(--line); text-align: center; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
+  .btn:disabled { opacity: .5; cursor: progress; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+
+  .done { text-align: center; }
+  .qr { width: min(320px, 80vw); margin: 18px auto 10px; padding: 14px; background: #fff; border: 2px solid var(--line); box-shadow: 4px 4px 0 var(--line); }
+  .qr svg { display: block; width: 100%; height: auto; }
+  .hint { color: var(--muted); margin: 0; }
+  .timer { color: var(--muted); font-size: 14px; margin-top: 14px; font-variant-numeric: tabular-nums; }
+  .setup { text-align: center; padding-top: 40px; }
+
+  /* Хэвлэх: зөвхөн картанд наах жижиг QR */
+  #printCard { display: none; }
+  @media print {
+    @page { margin: 8mm; }
+    body { background: #fff; }
+    body > *:not(#printCard) { display: none !important; }
+    #printCard { display: block !important; width: 55mm; text-align: center; font-family: "Golos Text", sans-serif; color: #000; }
+    #printCard .pq { width: 40mm; margin: 0 auto 2mm; }
+    #printCard .pq svg { width: 100%; height: auto; display: block; }
+    #printCard p { margin: 0; font-size: 8.5pt; line-height: 1.25; }
+    #printCard b { font-size: 9pt; letter-spacing: .08em; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">LA PARADISO.</span>
+  <span class="tag">QR мэндчилгээ</span>
+</header>
+
+<!-- Төхөөрөмж тохируулагдаагүй -->
+<main class="wrap setup" id="vSetup" hidden>
+  <h1>Энэ төхөөрөмж тохируулагдаагүй</h1>
+  <p class="lede">Ажилтан kiosk-ийн тусгай холбоосоор (<code>/kiosk?key=…</code>) нэг удаа нээнэ үү.</p>
+</main>
+
+<!-- 1. Мэндчилгээ бичих -->
+<main class="wrap" id="vForm" hidden>
+  <h1>Цэцэгтэйгээ хамт мэндчилгээ илгээгээрэй</h1>
+  <p class="lede">Бичсэн үгийг тань QR болгож цэцэгт наана. Хүлээн авагч утсаараа уншуулахад мэндчилгээ нь нээгдэнэ.</p>
+  <form id="form" novalidate autocomplete="off">
+    <div class="themes" role="group" aria-label="Загвар">
+      <button class="th" type="button" data-theme="shinejil" aria-pressed="true"><span>🎄</span>Шинэ жил</button>
+      <button class="th" type="button" data-theme="tursun" aria-pressed="false"><span>🎂</span>Төрсөн өдөр</button>
+      <button class="th" type="button" data-theme="hair" aria-pressed="false"><span>❤️</span>Хайр</button>
+      <button class="th" type="button" data-theme="engiin" aria-pressed="false"><span>🌸</span>Энгийн</button>
+    </div>
+    <div class="f"><label for="to">Хэнд <small>(заавал биш)</small></label>
+      <input id="to" maxlength="40" placeholder="Жишээ: Хайртай ээждээ"></div>
+    <div class="f"><label for="message">Мэндчилгээ</label>
+      <textarea id="message" maxlength="300" placeholder="Сэтгэлийнхээ үгийг бичээрэй"></textarea>
+      <div class="cnt" id="cnt">0 / 300</div></div>
+    <div class="f"><label for="from">Хэнээс <small>(заавал биш)</small></label>
+      <input id="from" maxlength="40" placeholder="Таны нэр"></div>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="btn primary" id="make" type="submit">QR үүсгэх</button>
+  </form>
+</main>
+
+<!-- 2. QR -->
+<main class="wrap done" id="vDone" hidden>
+  <h1>Таны мэндчилгээ бэлэн боллоо 🌸</h1>
+  <div class="qr" id="qr"></div>
+  <p class="hint">Утсаараа уншуулаад шалгаж болно.</p>
+  <div class="row">
+    <button class="btn primary" id="print" type="button">Хэвлэх</button>
+    <button class="btn" id="again" type="button">Шинэ мэндчилгээ</button>
+  </div>
+  <p class="timer" id="timer"></p>
+</main>
+
+<div id="printCard"><div class="pq" id="pq"></div><p>Уншуулаад мэндчилгээгээ нээгээрэй</p><p><b>LA PARADISO.</b></p></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY_STORE = 'lp_kiosk_key', DONE_SECONDS = 60, FORM_IDLE_MS = 3 * 60e3;
+  var theme = 'shinejil', timer = null, left = 0, idle = null;
+  function $(id) { return document.getElementById(id); }
+  function show(v) { ['vSetup', 'vForm', 'vDone'].forEach(function (x) { $(x).hidden = x !== v; }); window.scrollTo(0, 0); }
+
+  // Түлхүүрийг нэг удаа URL-ээс аваад хадгална, хаягаас нь арилгана
+  var key = null;
+  try {
+    var q = new URLSearchParams(location.search).get('key');
+    if (q) { localStorage.setItem(KEY_STORE, q); history.replaceState(null, '', location.pathname); }
+    key = localStorage.getItem(KEY_STORE);
+  } catch (e) { /* хадгалах боломжгүй */ }
+
+  function setTheme(t) {
+    theme = t;
+    [].forEach.call(document.querySelectorAll('.th'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme') === t)); });
+  }
+  document.querySelector('.themes').addEventListener('click', function (e) {
+    var b = e.target.closest('.th'); if (b) setTheme(b.getAttribute('data-theme'));
+  });
+  $('message').addEventListener('input', function () { $('cnt').textContent = $('message').value.length + ' / 300'; });
+
+  // Өмнөх үйлчлүүлэгчийн бичсэнийг дараагийнх нь харахгүй
+  function reset() {
+    clearInterval(timer); timer = null;
+    $('form').reset(); setTheme('shinejil'); $('cnt').textContent = '0 / 300';
+    $('err').hidden = true; $('qr').innerHTML = ''; $('pq').innerHTML = '';
+    $('make').disabled = false; $('make').textContent = 'QR үүсгэх';
+    show('vForm');
+  }
+  function countdown(sec) {
+    clearInterval(timer); left = sec;
+    var tick = function () {
+      $('timer').textContent = left + ' секундийн дараа дэлгэц цэвэрлэгдэнэ';
+      if (left-- <= 0) reset();
+    };
+    tick(); timer = setInterval(tick, 1000);
+  }
+  // Маягт дээр удаан юм хийгээгүй бол цэвэрлэнэ
+  function touch() {
+    clearTimeout(idle);
+    idle = setTimeout(function () { if (!$('vForm').hidden && ($('message').value || $('to').value || $('from').value)) reset(); }, FORM_IDLE_MS);
+    if (!$('vDone').hidden && timer) countdown(DONE_SECONDS);
+  }
+  ['pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, touch, { passive: true }); });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('err'); err.hidden = true;
+    if (!$('message').value.trim()) { err.textContent = 'Мэндчилгээгээ бичнэ үү.'; err.hidden = false; $('message').focus(); return; }
+    var btn = $('make'); btn.disabled = true; btn.textContent = 'Үүсгэж байна…';
+    fetch('/api/kiosk/greetings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kiosk-Key': key || '' },
+      body: JSON.stringify({ theme: theme, to: $('to').value, message: $('message').value, from: $('from').value })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (d) { return { ok: res.ok, status: res.status, d: d }; });
+    }).then(function (r) {
+      if (r.status === 401 && r.d.code === 'key') { try { localStorage.removeItem(KEY_STORE); } catch (e) {} show('vSetup'); return; }
+      if (!r.ok || !r.d.qr) throw new Error(r.d.error || 'QR үүсгэж чадсангүй. Дахин оролдоно уу.');
+      $('qr').innerHTML = r.d.qr;      // манай сервер qrcode санаар үүсгэсэн SVG
+      $('pq').innerHTML = r.d.qr;
+      show('vDone');
+      countdown(DONE_SECONDS);
+    }).catch(function (e2) {
+      err.textContent = /Failed to fetch|NetworkError|Load failed/i.test(e2.message) ? 'Интернэт холболтоо шалгана уу.' : e2.message;
+      err.hidden = false;
+    }).then(function () { btn.disabled = false; btn.textContent = 'QR үүсгэх'; });
+  });
+
+  $('print').addEventListener('click', function () { window.print(); });
+  window.addEventListener('afterprint', function () { if (!$('vDone').hidden) countdown(15); });
+  $('again').addEventListener('click', reset);
+
+  if (key) reset(); else show('vSetup');
+})();
+</script>
+</body>
+</html>

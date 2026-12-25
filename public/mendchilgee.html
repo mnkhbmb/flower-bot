@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Танд мэндчилгээ ирлээ 🌸</title>
+<meta property="og:title" content="Танд мэндчилгээ ирлээ 🌸">
+<meta property="og:description" content="La Paradiso цэцгийн мэндчилгээ">
+<link rel="icon" href="/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=League+Spartan:wght@800&family=Montserrat:wght@700;800&display=swap">
+<style>
+  /* Хүлээн авагчийн хуудас: дугтуй → баглаа дэлгэрэх → мэндчилгээ бичигдэх → захиалах товч */
+  :root { --bg: #FDF0F2; --ink: #2B1A1D; --muted: #7A5F65; --card: #FFFDF8; --accent: #E23B41; --accent-ink: #fff; --line: #2B1A1D; }
+  body[data-theme="shinejil"] { --bg: #14284A; --ink: #FFF8E7; --muted: #B9C4DA; --accent: #F5C32C; --accent-ink: #14284A; }
+  body[data-theme="tursun"]   { --bg: #FFE1E4; }
+  body[data-theme="hair"]     { --bg: #4A0F1E; --ink: #FFEFF2; --muted: #E7AFBC; --accent: #FF6B8A; --accent-ink: #4A0F1E; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: "Golos Text", system-ui, sans-serif; font-size: 16px; line-height: 1.5;
+         overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  button { font: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  .sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .p { position: absolute; top: -20px; width: 6px; height: 6px; animation: fall linear infinite; will-change: transform; }
+  @keyframes fall { to { transform: translate3d(var(--dx, 0), 110vh, 0) rotate(var(--rot, 0deg)); } }
+
+  .stage { position: relative; z-index: 1; max-width: 460px; margin: 0 auto; min-height: 100svh;
+           padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(28px + env(safe-area-inset-bottom, 0px));
+           display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+  /* Дугтуй */
+  .env { display: grid; gap: 14px; justify-items: center; }
+  .env .kicker { font-size: 14px; color: var(--muted); margin: 0; }
+  .env h1 { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 26px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
+  .env .envto { margin: 0; font-weight: 700; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
+  .open { margin-top: 10px; padding: 15px 34px; font-weight: 800; font-size: 17px; cursor: pointer; border: 2px solid var(--line);
+          background: var(--accent); color: var(--accent-ink); box-shadow: 4px 4px 0 var(--line); }
+  .open:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--line); }
+  .gift { width: 120px; height: auto; image-rendering: pixelated; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-6px); } }
+
+  /* Баглаа + мэндчилгээ */
+  .bouquet { width: min(300px, 78vw); height: auto; display: block; margin: 0 auto -6px; }
+  .bloom { transform-box: fill-box; transform-origin: center; animation: pop .5s cubic-bezier(.2, .9, .3, 1.25) both; }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } }
+  .card { position: relative; width: 100%; margin-top: 4px; padding: 22px 20px 20px; background: var(--card); color: #2B1A1D;
+          border: 2px solid var(--line); box-shadow: 5px 5px 0 rgba(0,0,0,.35); text-align: left;
+          animation: rise .45s ease-out both; }
+  @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+  .card .title { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 13px; letter-spacing: .08em;
+                 text-transform: uppercase; color: #E23B41; margin: 0 0 10px; }
+  .card .to { font-weight: 700; font-size: 18px; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .card .msg { font-size: 17px; margin: 0; min-height: 1.5em; white-space: pre-line; overflow-wrap: anywhere; }
+  .card .from { margin: 14px 0 0; text-align: right; font-weight: 600; color: #7A5F65; overflow-wrap: anywhere; }
+  .caret { display: inline-block; width: 2px; height: 1.05em; vertical-align: -2px; background: currentColor; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .skip { margin-top: 10px; background: none; border: 0; color: var(--muted); font-size: 13px; cursor: pointer; padding: 6px; }
+
+  .cta { width: 100%; margin-top: 22px; display: grid; gap: 10px; animation: rise .45s ease-out both; }
+  .cta a { display: block; padding: 14px; font-weight: 800; text-decoration: none; border: 2px solid var(--line);
+           background: var(--accent); color: var(--accent-ink); box-shadow: 4px 4px 0 var(--line); }
+  .cta a.sec { background: transparent; color: var(--ink); border-color: currentColor; box-shadow: none; font-weight: 700; }
+  .brand { margin-top: 18px; font-family: "League Spartan", "Montserrat", sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .06em; color: var(--accent); }
+  .note { color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .p, .gift, .caret { animation: none !important; }
+    .sky { display: none; }
+    .bloom, .card, .cta { animation-duration: .01s !important; animation-delay: 0s !important; }
+  }
+</style>
+</head>
+<body data-theme="engiin">
+<div class="sky" id="sky" aria-hidden="true"></div>
+<main class="stage" id="stage">
+  <p class="note" id="loading">Ачаалж байна…</p>
+
+  <!-- Дугтуй -->
+  <section class="env" id="vEnv" hidden>
+    <svg class="gift" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="1" y="5" width="10" height="7" fill="#E23B41"/><rect x="0" y="3" width="12" height="3" fill="#FF5757"/>
+      <rect x="5" y="3" width="2" height="9" fill="#F5C32C"/><rect x="3" y="1" width="2" height="2" fill="#F5C32C"/>
+      <rect x="7" y="1" width="2" height="2" fill="#F5C32C"/><rect x="0" y="3" width="12" height="1" fill="#2B1A1D" opacity=".15"/>
+    </svg>
+    <p class="kicker">La Paradiso-оос</p>
+    <p class="envto" id="envTo" hidden></p>
+    <h1 id="envTitle">Танд мэндчилгээ ирлээ</h1>
+    <button class="open" id="open" type="button">Нээх</button>
+  </section>
+
+  <!-- Мэндчилгээ -->
+  <section id="vMsg" hidden style="width:100%">
+    <svg class="bouquet" id="bouquet" viewBox="0 0 400 330" role="img" aria-label="Цэцгийн баглаа"></svg>
+    <article class="card">
+      <p class="title" id="title"></p>
+      <p class="to" id="to" hidden></p>
+      <p class="msg" id="msg"></p>
+      <p class="from" id="from" hidden></p>
+    </article>
+    <button class="skip" id="skip" type="button">Бүгдийг харах</button>
+    <div class="cta" id="cta" hidden>
+      <a href="/zagvar">Хайртай хүндээ цэцэг илгээх</a>
+      <a class="sec" href="/baglaa">Өөрөө баглаа угсрах</a>
+    </div>
+    <div class="brand">LA PARADISO.</div>
+  </section>
+
+  <!-- Олдсонгүй -->
+  <section id="vMissing" hidden>
+    <h1 id="missingTitle" style="font-family:Montserrat,sans-serif;font-weight:800;font-size:24px;margin:0 0 8px">Мэндчилгээ олдсонгүй</h1>
+    <p class="note" id="missingText">QR-ыг дахин уншуулж үзнэ үү.</p>
+    <div class="cta"><a href="/zagvar">La Paradiso цэцэг үзэх</a></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var THEMES = {
+    shinejil: { title: 'Шинэ оны мэнд хүргэе!', env: 'Шинэ жилийн мэндчилгээ ирлээ', flowers: ['sarnai', 'romashka', 'sarnai', 'jijig', 'sarnai', 'romashka', 'navch'], sky: 'snow' },
+    tursun:   { title: 'Төрсөн өдрийн мэнд!',   env: 'Төрсөн өдрийн мэндчилгээ ирлээ', flowers: ['gerbera', 'tseene', 'narants', 'lili', 'gerbera', 'matiol', 'navch'], sky: 'confetti' },
+    hair:     { title: 'Чамд зориулав',          env: 'Чамд зориулсан мэндчилгээ ирлээ', flowers: ['sarnai', 'sarnai', 'sarnai', 'sarnai', 'sarnai', 'jijig', 'navch'], sky: 'hearts' },
+    engiin:   { title: 'Танд зориулав',          env: 'Танд мэндчилгээ ирлээ', flowers: ['tseene', 'lili', 'romashka', 'matiol', 'tseene', 'statis', 'navch'], sky: 'petals' }
+  };
+  // Пиксел цэцэг — /baglaa-тай ижил хэлбэрүүд
+  var SHAPES = {
+    round: ['..PPP..', '.PPPPP.', 'PPPCPPP', 'PPCCCPP', 'PPPCPPP', '.PPPPP.', '..PPP..'],
+    ray:   ['...P...', '.P.P.P.', '..PCP..', 'PPCCCPP', '..PCP..', '.P.P.P.', '...P...'],
+    bell:  ['.P...P.', '.PP.PP.', '..PPP..', '.PPCPP.', '.PPPPP.', '..PPP..', '...P...'],
+    spray: ['.P.P.P.', 'P.PCP.P', '.PPPPP.', 'P.PCP.P', '.P.P.P.', '..PPP..', '...P...'],
+    leaf:  ['...P...', '..PPP..', '.PPCPP.', '.PPCPP.', '.PPCPP.', '..PCP..', '...C...'],
+    tiny:  ['P..P..P', '.C.C.C.', 'P.CPC.P', '.C.C.C.', '..PCP..', '...C...', '...C...']
+  };
+  var FLOWERS = {
+    sarnai: ['round', '#E0455F', '#A32442'], tseene: ['round', '#F392B8', '#CE5B8B'], romashka: ['ray', '#FBF7F0', '#F2B705'],
+    gerbera: ['ray', '#FF7A3C', '#8E3C18'], narants: ['ray', '#F5C32C', '#7A4A12'], lili: ['bell', '#FBE7F0', '#E58FB4'],
+    matiol: ['spray', '#C77DFF', '#8646CF'], statis: ['spray', '#6E8CE0', '#3B56A3'], navch: ['leaf', '#6DA95D', '#3F7036'],
+    jijig: ['tiny', '#FFFFFF', '#6DA95D']
+  };
+  var SPOTS = [[200, 92], [150, 112], [252, 110], [176, 58], [228, 60], [118, 76], [284, 74]];
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var g = null, typing = null, shown = false;
+
+  function $(id) { return document.getElementById(id); }
+  function show(id) { ['loading', 'vEnv', 'vMsg', 'vMissing'].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function graphemes(s) {
+    if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter().segment(s), function (x) { return x.segment; });
+    return Array.from(s);
+  }
+
+  function sprite(kind) {
+    var f = FLOWERS[kind], rows = SHAPES[f[0]], out = '';
+    for (var y = 0; y < 7; y++) for (var x = 0; x < 7; x++) {
+      var ch = rows[y].charAt(x); if (ch === '.') continue;
+      out += '<rect x="' + x * 7 + '" y="' + y * 7 + '" width="7" height="7" fill="' + (ch === 'P' ? f[1] : f[2]) + '"/>';
+    }
+    return out;
+  }
+  function bouquet(list) {
+    var INK = '#2A1F22', poly = function (pts, fill) { return '<polygon points="' + pts + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>'; };
+    var out = poly('200,318 70,150 102,46 200,78 298,46 330,150', '#C4AB84');
+    SPOTS.forEach(function (p) { out += '<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + (200 + (p[0] - 200) * .12) + '" y2="250" stroke="#4A7C3F" stroke-width="5"/>'; });
+    list.forEach(function (kind, i) {
+      var p = SPOTS[i % SPOTS.length];
+      out += '<g transform="translate(' + (p[0] - 24.5) + ',' + (p[1] - 24.5) + ')"><g class="bloom" style="animation-delay:' + (reduce ? 0 : 120 + i * 110) + 'ms">' + sprite(kind) + '</g></g>';
+    });
+    out += poly('200,328 100,178 200,204 300,178', '#D9C3A0') +
+           poly('140,236 260,236 250,252 150,252', '#D2283F') +
+           poly('200,244 172,228 172,260', '#D2283F') + poly('200,244 228,228 228,260', '#D2283F') +
+           '<rect x="193" y="237" width="14" height="14" fill="#D2283F" stroke="' + INK + '" stroke-width="2.5"/>';
+    return out;
+  }
+
+  function sky(kind) {
+    if (reduce) return;
+    var colors = { snow: ['#FFFFFF'], confetti: ['#E23B41', '#F5C32C', '#6E8CE0', '#6DA95D', '#C77DFF'], hearts: ['#FF6B8A', '#FFB3C4'], petals: ['#F392B8', '#FFFFFF'] }[kind];
+    var n = kind === 'snow' ? 40 : 26, html = '';
+    for (var i = 0; i < n; i++) {
+      var size = kind === 'snow' ? 3 + (i % 3) * 2 : 6 + (i % 2) * 3;
+      var shape = kind === 'hearts' ? 'clip-path:polygon(50% 100%,0 35%,15% 5%,50% 25%,85% 5%,100% 35%);' : '';
+      html += '<i class="p" style="left:' + (Math.random() * 100).toFixed(1) + '%;width:' + size + 'px;height:' + size + 'px;' + shape +
+              'background:' + colors[i % colors.length] + ';opacity:' + (0.5 + Math.random() * 0.5).toFixed(2) + ';' +
+              'animation-duration:' + (6 + Math.random() * 7).toFixed(1) + 's;animation-delay:-' + (Math.random() * 12).toFixed(1) + 's;' +
+              '--dx:' + Math.round((Math.random() - .5) * 80) + 'px;--rot:' + (kind === 'snow' ? 0 : 360) + 'deg"></i>';
+    }
+    $('sky').innerHTML = html;
+  }
+
+  function finish() {
+    clearTimeout(typing); typing = null; shown = true;
+    $('msg').textContent = g.message;
+    if (g.from) { $('from').textContent = '— ' + g.from; $('from').hidden = false; }
+    $('skip').hidden = true; $('cta').hidden = false;
+  }
+  function type() {
+    if (shown) return;   // хүлээж байх хооронд 'Бүгдийг харах' дарсан
+    typing = -1;
+    var parts = graphemes(g.message), i = 0, msg = $('msg'), caret = document.createElement('span');
+    caret.className = 'caret'; msg.textContent = ''; msg.appendChild(caret);
+    var text = document.createTextNode(''); msg.insertBefore(text, caret);
+    (function tick() {
+      if (!typing) return;   // "Бүгдийг харах" дарсан
+      text.data += parts[i++];
+      if (i >= parts.length) { finish(); return; }
+      // Цэг, мөр шилжилт дээр түр саатна — уншихад амар
+      typing = setTimeout(tick, /[.!?\n]/.test(parts[i - 1]) ? 280 : 38);
+    })();
+  }
+
+  function open() {
+    var t = THEMES[g.theme] || THEMES.engiin;
+    $('bouquet').innerHTML = bouquet(t.flowers);
+    $('title').textContent = t.title;
+    if (g.to) { $('to').textContent = g.to; $('to').hidden = false; }
+    show('vMsg');
+    if (reduce) { finish(); return; }
+    $('skip').hidden = false;
+    setTimeout(type, 900);
+  }
+
+  $('open').addEventListener('click', open);
+  $('skip').addEventListener('click', function () { if (g) finish(); });
+
+  var id = location.pathname.split('/').pop();
+  fetch('/api/greetings/' + encodeURIComponent(id)).then(function (r) {
+    if (r.status === 404) { show('vMissing'); return null; }
+    if (!r.ok) throw new Error();
+    return r.json();
+  }).then(function (d) {
+    if (!d) return;
+    g = d;
+    var t = THEMES[g.theme] || THEMES.engiin;
+    document.body.setAttribute('data-theme', THEMES[g.theme] ? g.theme : 'engiin');
+    $('envTitle').textContent = t.env;
+    if (g.to) { $('envTo').textContent = g.to; $('envTo').hidden = false; }
+    sky(t.sky);
+    show('vEnv');
+  }).catch(function () {
+    $('missingTitle').textContent = 'Түр ачаалж чадсангүй';
+    $('missingText').textContent = 'Интернэт холболтоо шалгаад хуудсаа дахин ачаална уу.';
+    show('vMissing');
+  });
+})();
+</script>
+</body>
+</html>

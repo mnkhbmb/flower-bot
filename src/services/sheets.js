@@ -1025,3 +1025,51 @@ export async function applyStockCount(id) {
   }
   return { ok: true, count: updates.size, warnings };
 }
+
+// --- QR мэндчилгээ (kiosk) — "Мэндчилгээ" tab (байхгүй бол үүсгэнэ) ---
+const GREETING_HEADERS = ['ID', 'Огноо', 'Загвар', 'Хэнд', 'Мэндчилгээ', 'Хэнээс'];
+const greetingCache = new Map();   // id → мэндчилгээ; уншуулалт бүр Sheets-ийг дуудахгүй
+
+async function greetingSheet(d, create) {
+  let sheet = findSheet(d, 'Мэндчилгээ');
+  if (!sheet && create) sheet = await d.addSheet({ title: 'Мэндчилгээ', headerValues: GREETING_HEADERS });
+  return sheet;
+}
+
+export async function saveGreeting({ id, date, theme, to, from, message }) {
+  const d = await ensureLoaded();
+  const sheet = await greetingSheet(d, true);
+  await sheet.addRow({ 'ID': id, 'Огноо': date, 'Загвар': theme, 'Хэнд': to, 'Мэндчилгээ': message, 'Хэнээс': from });
+  const g = { id, date, theme, to, from, message };
+  greetingCache.set(id, g);
+  return g;
+}
+
+// Олдоогүй ID-гаар (санамсаргүй таасан, бот) Sheets-ийг дахин дахин уншихаас сэргийлж
+// tab-ыг бүтнээр нь кэшэд ачаална, 60 секундэд нэгээс олон удаа биш.
+let greetingsLoadedAt = 0, greetingsLoading = null;
+async function reloadGreetings() {
+  const d = await ensureLoaded();
+  const sheet = await greetingSheet(d, false);
+  if (!sheet) return;
+  const rows = await sheet.getRows();
+  for (const r of rows) {
+    const id = String(r.get('ID') || '').trim();
+    if (!id) continue;
+    greetingCache.set(id, {
+      id, date: r.get('Огноо') || '', theme: r.get('Загвар') || 'engiin',
+      to: r.get('Хэнд') || '', from: r.get('Хэнээс') || '', message: r.get('Мэндчилгээ') || '',
+    });
+  }
+}
+
+export async function getGreeting(id) {
+  if (greetingCache.has(id)) return greetingCache.get(id);
+  if (Date.now() - greetingsLoadedAt < 60e3) return null;
+  if (!greetingsLoading) {
+    greetingsLoadedAt = Date.now();
+    greetingsLoading = reloadGreetings().finally(() => { greetingsLoading = null; });
+  }
+  await greetingsLoading;
+  return greetingCache.get(id) || null;
+}
