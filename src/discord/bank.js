@@ -27,10 +27,10 @@ export async function notifyTransaction(tx) {
 
 // Гүйлгээний мэдэгдэл: embed + ангилал солих цэс (+ урьдчилгаа бол "хасахгүй" товч).
 // Ангилал солиход ч энэ функцээр дахин зурна.
-// "Хаан банк · Данс (*2668)" — аль данс болохыг дугаараар нь ялгаж харуулна
+// "Хаан банк · Данс (5000xxxxxx)" — дэлгүүрийн өөрийн дансыг бүтэн дугаараар нь харуулна (сувагт зөвхөн ажилчид)
 function accountLabel(tx) {
   const acc = shopAccounts().find(a => a.label === tx.account);
-  const name = tx.account ? ` · ${tx.account}${acc ? ` (*${acc.id.slice(-4)})` : ''}` : '';
+  const name = tx.account ? ` · ${tx.account}${acc ? ` (${acc.id})` : ''}` : '';
   return `${tx.bank || '—'}${name}`;
 }
 
@@ -144,10 +144,10 @@ export function bankEmbed(t) {
 }
 
 // ===== Дансны үлдэгдэл =====
-// "Данс" → "Хаан банк · Данс (*2668)"
+// "Данс" → "Хаан банк · Данс (5000xxxxxx)"
 export function accountName(key) {
   const acc = shopAccounts().find(a => a.label === key);
-  return acc ? `Хаан банк · ${key} (*${acc.id.slice(-4)})` : key;
+  return acc ? `Хаан банк · ${key} (${acc.id})` : key;
 }
 
 // Тооцоолсон үлдэгдэл + банк и-мэйлдээ бичсэн үлдэгдэлтэй тулгасан нь
@@ -328,7 +328,7 @@ export async function handleBankInteraction(interaction) {
         });
         return true;
       }
-      const list = balances.filter(b => !account || b.account === account);
+      const list = balances.filter(b => b.account === account);
       await interaction.editReply({ embeds: [balancesEmbed(list)] });
     } catch (err) {
       console.error('dans-uldegdel error:', err.message);

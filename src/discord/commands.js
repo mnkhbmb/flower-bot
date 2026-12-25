@@ -89,7 +89,7 @@ export const commands = [
   new SlashCommandBuilder()
     .setName('dans-uldegdel')
     .setDescription('Дансны үлдэгдэл харах / тохируулах (тэр мөчөөс хойших орлого, зарлагыг нэмж явна)')
-    .addStringOption(o => o.setName('dans').setDescription('Аль данс').setRequired(false).setAutocomplete(true))
+    .addStringOption(o => o.setName('dans').setDescription('Аль данс').setRequired(true).setAutocomplete(true))
     .addIntegerOption(o => o.setName('dun').setDescription('Банкны апп дээрх одоогийн үлдэгдэл (₮)').setRequired(false))
     .toJSON(),
   new SlashCommandBuilder()

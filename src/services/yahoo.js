@@ -44,7 +44,7 @@ export function startYahooPoller() {
       // Нөгөө тал нь дэлгүүрийн өөр данс бол нэрээр нь харуулна
       const other = accounts.find(a => a !== acc && mentionsAccount(text, a.id));
       const counterparty = other
-        ? `Өөрийн данс: ${other.label} (*${other.id.slice(-4)})`
+        ? `Өөрийн данс: ${other.label} (${other.id})`
         : [name, number && `*${number.slice(-4)}`].filter(Boolean).join(' · ');
       if (!name) {
         // Нэр уншигдсангүй — баримтын бүтцийг харахад (дэлгүүрийн гүйлгээ, тоог далдалсан)
