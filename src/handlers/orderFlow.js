@@ -253,7 +253,7 @@ export async function handleMessage(psid, message) {
 // ===== ЦЭС БА AI ЧАТ =====
 
 // Эхний цэс — мэндчилгээ, захиалга, ажилтан, цаг, байршил
-const GREETING = 'Сайн байна уу! La Paradiso цэцгийн дэлгүүрт тавтай морил 🌸\nТанд юугаар туслах вэ?';
+const GREETING = 'Сайн байна уу 🌸\nLa Paradiso цэцгийн дэлгүүрт тавтай морил.\nЮугаар туслах вэ?';
 
 async function showMenu(psid, session, message = GREETING) {
   session.step = STEPS.START;
