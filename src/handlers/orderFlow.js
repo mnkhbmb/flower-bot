@@ -2,7 +2,6 @@
 import { sendText, sendButtons, sendLinkButton, sendTyping } from '../services/messenger.js';
 import { addOrder, getFlowerTypes } from '../services/sheets.js';
 import { notifyNewOrder } from '../services/discord.js';
-import { askAI, priceFromImage } from '../services/aiChat.js';
 import { incomingKind, sharedUrl } from '../utils/messageText.js';
 import { CATALOG, STEPS, PAYMENT_INFO, BOUQUET_ALBUM_URL, SHOW_PRICES, SHOP_INFO } from '../config/catalog.js';
 
@@ -85,23 +84,19 @@ export async function handleMessage(psid, message) {
       await sendText(psid, 'Хүлээн авлаа 🌸 Ажилтан захиалгатай тань хамт харна.');
       return repeatStep(psid, session);
     }
-    await sendButtons(
-      psid,
-      'Баярлалаа 🌸 Энэ загварын талаар ажилтан тань удахгүй хариулна.',
-      [{ title: '🌸 Захиалга өгөх', payload: 'START_ORDER' }]
-    );
-    pauseForHuman(psid);
-    return;
+    return handOffToStaff(psid, session, 'Баярлалаа 🌸 Энэ загварын талаар ажилтан тань удахгүй хариу өгнө.');
   }
 
   // Захиалга эхлүүлэх товч — хаанаас ч ажиллана (AI горимоос гарах ч мөн)
+  // Одоогоор бот захиалга авахгүй — ажилтан холбогдоно (захиралууд шийдэх хүртэл).
+  // Доорх алхамт захиалгын flow (askFlower...) дараа ашиглахаар үлдсэн.
   if (payload === 'START_ORDER') {
-    return askFlower(psid, session);
+    return handOffToStaff(psid, session, 'Захиалгын талаар ажилтан тань удахгүй холбогдоно 🌸 Хүссэн цэцэг, баглаа, огноогоо бичээд үлдээгээрэй.');
   }
 
-  // AI чат руу орох товч
-  if (payload === 'AI_CHAT') {
-    return enterAiChat(psid, session);
+  // Ажилтантай холбогдох товч (хуучин "Асуулт асуух" товч ч энд ирнэ)
+  if (payload === 'CONTACT_STAFF' || payload === 'AI_CHAT') {
+    return handOffToStaff(psid, session, 'Ажилтан тань удахгүй хариу өгнө 🌸 Асуух зүйлээ бичээд үлдээгээрэй.');
   }
 
   // Баглааны цомог үзэх товч
@@ -109,7 +104,7 @@ export async function handleMessage(psid, message) {
     await sendLinkButton(psid, 'Манай баглааны загварууд энд байна 📸', [
       { title: '📸 Баглаа үзэх', url: BOUQUET_ALBUM_URL },
     ]);
-    return showMenu(psid, session);
+    return showMenu(psid, session, 'Өөр юугаар туслах вэ? 🌸');
   }
 
   // Цагийн хуваарь / хаяг товч
@@ -118,7 +113,7 @@ export async function handleMessage(psid, message) {
       psid,
       `🕙 Цагийн хуваарь: ${SHOP_INFO.hours}\n📍 Хаяг: ${SHOP_INFO.address}\n🚚 ${SHOP_INFO.delivery}`
     );
-    return showMenu(psid, session);
+    return showMenu(psid, session, 'Өөр юугаар туслах вэ? 🌸');
   }
 
   // Байршил / газрын зураг товч
@@ -126,7 +121,7 @@ export async function handleMessage(psid, message) {
     await sendLinkButton(psid, `📍 ${SHOP_INFO.address}`, [
       { title: '🗺️ Газрын зураг нээх', url: SHOP_INFO.maps },
     ]);
-    return showMenu(psid, session);
+    return showMenu(psid, session, 'Өөр юугаар туслах вэ? 🌸');
   }
 
   // Хаанаас ч "меню" гэж бичихэд эхний цэс рүү буцна
@@ -142,17 +137,21 @@ export async function handleMessage(psid, message) {
       await sendText(psid, 'Зургийг хүлээн авлаа 📸 Ажилтан захиалгатай тань хамт харна.');
       return repeatStep(psid, session);
     }
-    // Бусад үед — барагцаа тайлбар хэлж AI горимд оруулна
-    return handleImage(psid, session, imageUrl);
+    // Бусад үед — ажилтанд үлдээнэ
+    return handOffToStaff(psid, session, 'Зургийг хүлээн авлаа 📸 Ажилтан тань удахгүй хариу өгнө.');
   }
 
-  // AI чат горим
-  if (session.step === STEPS.AI_CHAT) {
-    return handleAiChat(psid, session, text);
+  // Захиалгын гадна "захиалга" гэж бичвэл ажилтанд шилжүүлнэ
+  if (!ORDER_STEPS.includes(session.step) && text && /захиал/i.test(text)) {
+    return handOffToStaff(psid, session, 'Захиалгын талаар ажилтан тань удахгүй холбогдоно 🌸 Хүссэн цэцэг, баглаа, огноогоо бичээд үлдээгээрэй.');
   }
 
-  // Эхлэл — цэс харуулна
-  if (session.step === STEPS.START) {
+  // Эхлэл: анх бичихэд мэндчилгээ + цэс. Цэс харсны дараа дахин текст
+  // бичвэл асуулт гэж үзээд ажилтанд үлдээнэ (цэсийг давтаж спамдахгүй).
+  if (session.step === STEPS.START || session.step === STEPS.AI_CHAT) {
+    if (session.menuShown && text) {
+      return handOffToStaff(psid, session, 'Ажилтан тань удахгүй хариу өгнө 🌸');
+    }
     return showMenu(psid, session);
   }
 
@@ -253,64 +252,30 @@ export async function handleMessage(psid, message) {
 
 // ===== ЦЭС БА AI ЧАТ =====
 
-// Эхний цэс — захиалга / асуулт / баглаа
-async function showMenu(psid, session) {
+// Эхний цэс — мэндчилгээ, захиалга, ажилтан, цаг, байршил
+const GREETING = 'Сайн байна уу! La Paradiso цэцгийн дэлгүүрт тавтай морил 🌸\nТанд юугаар туслах вэ?';
+
+async function showMenu(psid, session, message = GREETING) {
   session.step = STEPS.START;
+  session.menuShown = true;
   await sendButtons(
     psid,
-    'Сайн байна уу! La Paradiso цэцгийн дэлгүүрт тавтай морил 🌸\nТанд юугаар туслах вэ?',
+    message,
     [
       { title: '🌸 Захиалга өгөх', payload: 'START_ORDER' },
-      { title: '💬 Асуулт асуух', payload: 'AI_CHAT' },
-      { title: '📸 Баглаа үзэх', payload: 'VIEW_ALBUM' },
+      { title: '👩 Ажилтантай ярих', payload: 'CONTACT_STAFF' },
       { title: '🕙 Цагийн хуваарь', payload: 'SHOW_HOURS' },
       { title: '🗺️ Байршил', payload: 'SHOW_MAP' },
     ]
   );
 }
 
-// AI чат горимд орох
-async function enterAiChat(psid, session) {
-  session.step = STEPS.AI_CHAT;
-  session.aiHistory = [];
-  await sendButtons(
-    psid,
-    'Юу асуух вэ? Үнэ, хүргэлт, баглааны талаар хариулъя 💬\n\nЗахиалга өгөхийг хүсвэл "захиалга" гэж бичээрэй.',
-    [{ title: '🌸 Захиалга өгөх', payload: 'START_ORDER' }]
-  );
-}
-
-// AI горим дахь текст асуултыг боловсруулах
-async function handleAiChat(psid, session, text) {
-  if (/захиалга/i.test(text || '')) return askFlower(psid, session);
-  if (!text) {
-    await sendText(psid, 'Асуултаа бичиж илгээнэ үү 💬');
-    return;
-  }
-  session.aiHistory = session.aiHistory || [];
-  try {
-    const reply = await askAI(session.aiHistory.slice(-8), text);
-    session.aiHistory.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
-    if (session.aiHistory.length > 16) session.aiHistory = session.aiHistory.slice(-16);
-    await sendButtons(psid, reply, [{ title: '🌸 Захиалга өгөх', payload: 'START_ORDER' }]);
-  } catch (err) {
-    console.error('AI chat error:', err.message);
-    await sendText(psid, 'Уучлаарай, одоо хариулж чадсангүй. Захиалга өгөх бол "захиалга" гэж бичнэ үү 🌸');
-  }
-}
-
-// Ирсэн зургийг барагцаа үнээр хариулах
-async function handleImage(psid, session, imageUrl) {
-  session.step = STEPS.AI_CHAT;
-  session.aiHistory = session.aiHistory || [];
-  try {
-    const reply = await priceFromImage(imageUrl);
-    session.aiHistory.push({ role: 'user', content: '[зураг илгээв]' }, { role: 'assistant', content: reply });
-    await sendButtons(psid, reply, [{ title: '🌸 Захиалга өгөх', payload: 'START_ORDER' }]);
-  } catch (err) {
-    console.error('Image price error:', err.message);
-    await sendText(psid, 'Зургийг уншиж чадсангүй. Ажилтан тань тун удахгүй хариулна 🌸');
-  }
+// Ажилтанд шилжүүлэх: хариу хэлээд бот 2 цаг чимээгүй болно.
+// Хэрэглэгч "бот" гэж бичвэл шууд сэргэнэ.
+async function handOffToStaff(psid, session, message) {
+  session.step = STEPS.START;
+  await sendText(psid, message);
+  pauseForHuman(psid);
 }
 
 // Одоогийн алхмын асуултыг дахин асуух (зураг г.м завсарласны дараа)
