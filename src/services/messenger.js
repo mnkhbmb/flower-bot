@@ -1,4 +1,5 @@
 // Facebook Messenger руу мессеж илгээх функцууд
+import { splitMessage } from '../utils/messageText.js';
 const FB_API = 'https://graph.facebook.com/v21.0/me/messages';
 const TOKEN = process.env.FB_PAGE_ACCESS_TOKEN;
 
@@ -41,19 +42,30 @@ async function callSendAPI(payload) {
 }
 
 // Энгийн текст мессеж
+// Instagram-ийн 1000 байтын хязгаараас урт бол хэд хэдэн мессеж болгоно.
 export async function sendText(psid, text) {
-  await callSendAPI({
-    recipient: { id: psid },
-    message: { text },
-  });
+  for (const part of splitMessage(text)) {
+    const res = await callSendAPI({
+      recipient: { id: psid },
+      message: { text: part },
+    });
+    if (!res.ok) break;
+  }
 }
 
 // Товчтой мессеж (quick replies — нэг удаагийн товч)
+// Урт текст бол эхний хэсгүүдийг энгийнээр, товчийг сүүлийн хэсэгт хавсаргана.
 export async function sendButtons(psid, text, buttons) {
+  const parts = splitMessage(text);
+  const last = parts.pop() ?? '🌸';
+  for (const part of parts) {
+    const res = await callSendAPI({ recipient: { id: psid }, message: { text: part } });
+    if (!res.ok) return;
+  }
   await callSendAPI({
     recipient: { id: psid },
     message: {
-      text,
+      text: last,
       quick_replies: buttons.map(b => ({
         content_type: 'text',
         title: b.title,

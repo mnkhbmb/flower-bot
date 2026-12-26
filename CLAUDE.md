@@ -11,7 +11,7 @@ npm run dev       # run with --watch (auto-restart on file changes)
 npm test          # node --test: test/*.test.js
 ```
 
-Tests use Node's built-in runner (no extra dependency). They cover pure logic only: `src/utils/` (`periods.js`, `ledger.js`, `stockCount.js`, `attendance.js`), `bankParser.js`, `bankCategories.js`, the salary PDF, `utils/greeting.js` and `public/catalog.json` (`test/catalog.test.js`). `node scripts/break-ui.mjs` (port 3100, dev only) serves `/zagvar`, `/baglaa`, `/kiosk`, `/m/:id` with worst-case fixtures from `test/fixtures/` and no Sheets. Logic that needs testing should live in `src/utils/` (pure functions, no Sheets/Discord/Anthropic calls). No linter is configured. ES modules (`"type": "module"`), so all relative imports use `.js` extensions.
+Tests use Node's built-in runner (no extra dependency). They cover pure logic only: `src/utils/` (`periods.js`, `ledger.js`, `stockCount.js`, `attendance.js`), `bankParser.js`, `bankCategories.js`, the salary PDF, `utils/greeting.js`, `utils/messageText.js` (message splitting, Instagram event kinds) and `public/catalog.json` (`test/catalog.test.js`). `node scripts/break-ui.mjs` (port 3100, dev only) serves `/zagvar`, `/baglaa`, `/kiosk`, `/m/:id` with worst-case fixtures from `test/fixtures/` and no Sheets. Logic that needs testing should live in `src/utils/` (pure functions, no Sheets/Discord/Anthropic calls). No linter is configured. ES modules (`"type": "module"`), so all relative imports use `.js` extensions.
 
 ## Architecture
 

@@ -3,6 +3,7 @@ import { sendText, sendButtons, sendLinkButton, sendTyping } from '../services/m
 import { addOrder, getFlowerTypes } from '../services/sheets.js';
 import { notifyNewOrder } from '../services/discord.js';
 import { askAI, priceFromImage } from '../services/aiChat.js';
+import { incomingKind, sharedUrl } from '../utils/messageText.js';
 import { CATALOG, STEPS, PAYMENT_INFO, BOUQUET_ALBUM_URL, SHOW_PRICES, SHOP_INFO } from '../config/catalog.js';
 
 // Хэрэглэгч бүрийн ярианы төлөв (санах ой). Production-д Redis/DB зөвлөнө.
@@ -61,11 +62,37 @@ export async function handleMessage(psid, message) {
   const text = message.text?.trim();
   const imageUrl = message.attachments?.find(a => a.type === 'image')?.payload?.url;
 
+  // Устгасан / дэмжигдээгүй мессеж, story-д шошгосон (mention) — хариулахгүй
+  const kind = incomingKind(message);
+  if (kind === 'ignore') return;
+
+  // "Захиалга өгөх" товч дарвал хэрэглэгч ботыг өөрөө дуудсан гэж үзнэ
+  if (payload === 'START_ORDER') humanPause.delete(psid);
+
   // Ажилтан яриаг аваад байгаа бол бот огт хөндлөнгөөс орохгүй
   if (isPausedForHuman(psid, text)) return;
 
   const session = getSession(psid);
   await sendTyping(psid);
+
+  // Story-д хариулсан эсвэл пост/reel хуваалцсан: бот аль загвар болохыг
+  // харж чадахгүй тул ажилтанд үлдээнэ (Inbox дээр story/пост нь харагдана).
+  if (kind === 'story_reply' || kind === 'share') {
+    const url = sharedUrl(message);
+    if (ORDER_STEPS.includes(session.step)) {
+      const note = kind === 'story_reply' ? 'Story-д хариулсан' : 'Пост хуваалцсан';
+      session.order.note = [session.order.note, url ? `${note}: ${url}` : note].filter(Boolean).join(' | ');
+      await sendText(psid, 'Хүлээн авлаа 🌸 Ажилтан захиалгатай тань хамт харна.');
+      return repeatStep(psid, session);
+    }
+    await sendButtons(
+      psid,
+      'Баярлалаа 🌸 Энэ загварын талаар ажилтан тань удахгүй хариулна.',
+      [{ title: '🌸 Захиалга өгөх', payload: 'START_ORDER' }]
+    );
+    pauseForHuman(psid);
+    return;
+  }
 
   // Захиалга эхлүүлэх товч — хаанаас ч ажиллана (AI горимоос гарах ч мөн)
   if (payload === 'START_ORDER') {
