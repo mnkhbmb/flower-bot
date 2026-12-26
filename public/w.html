@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Мэндчилгээ бичих · La Paradiso</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Montserrat:wght@800&display=swap">
+<style>
+  /* Коридорын дэлгэцийн QR-аас нээгддэг утасны хуудас: мэндчилгээ бичээд дэлгэц рүү илгээнэ */
+  :root { --bg: #FDF0F2; --ink: #2B1A1D; --muted: #7A5F65; --card: #FFFDF8; --accent: #E23B41; --line: #2B1A1D; }
+  body[data-theme="valentine"] { --bg: #5A0F24; --ink: #FFF1F4; --muted: #F4B6C6; --accent: #FF4F7B; }
+  body[data-theme="march8"]    { --bg: #FFF4E4; --ink: #2D2A1C; --muted: #6E6A4E; --accent: #D9467A; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: "Golos Text", system-ui, sans-serif; font-size: 16px; line-height: 1.5;
+         -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .wrap { max-width: 460px; margin: 0 auto; min-height: 100svh;
+          padding: calc(22px + env(safe-area-inset-top, 0px)) 18px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .brand { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; letter-spacing: .25em; font-size: 12px; color: var(--accent); margin: 0; }
+  h1 { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 25px; line-height: 1.2; margin: 6px 0 4px; text-wrap: balance; }
+  .lead { margin: 0 0 16px; color: var(--muted); }
+  .box { background: var(--card); color: #2B1A1D; border: 2px solid var(--line); box-shadow: 4px 4px 0 rgba(0,0,0,.3); padding: 18px 16px; }
+  label { display: block; font-weight: 700; font-size: 14px; margin: 0 0 6px; }
+  .opt { font-weight: 500; color: #7A5F65; }
+  input, textarea { width: 100%; font: inherit; font-size: 17px; color: #2B1A1D; background: #fff; border: 2px solid var(--line); padding: 11px 12px; border-radius: 0; -webkit-appearance: none; }
+  textarea { resize: none; min-height: 104px; }
+  .field + .field { margin-top: 14px; }
+  .count { text-align: right; font-size: 13px; color: #7A5F65; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .chips button { font: inherit; font-size: 14px; padding: 6px 10px; background: #fff; color: #2B1A1D; border: 2px solid var(--line); cursor: pointer; text-align: left; }
+  .warn { margin: 14px 0 0; padding: 10px 12px; font-size: 14px; background: #FFF4D6; color: #5C4300; border: 2px solid #5C4300; }
+  .send { display: block; width: 100%; margin-top: 16px; padding: 15px; font: inherit; font-weight: 800; font-size: 17px; cursor: pointer;
+          background: var(--accent); color: #fff; border: 2px solid var(--line); box-shadow: 4px 4px 0 var(--line); }
+  .send:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--line); }
+  .send[disabled] { opacity: .6; cursor: default; }
+  .err { margin: 12px 0 0; padding: 10px 12px; background: #FFE3E3; color: #8A1111; border: 2px solid #8A1111; font-weight: 600; }
+  .done { text-align: center; }
+  .done .big { font-size: 54px; margin: 0; }
+  .done h2 { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 22px; margin: 6px 0; text-wrap: balance; }
+  .done p { margin: 0 0 6px; color: #7A5F65; }
+  .quote { margin: 14px 0 16px; padding: 12px 14px; border: 2px dashed #7A5F65; text-align: left; overflow-wrap: anywhere; }
+  .again { margin-top: 4px; padding: 12px 18px; font: inherit; font-weight: 700; background: #fff; color: #2B1A1D; border: 2px solid var(--line); cursor: pointer; }
+  .more { margin-top: 22px; text-align: center; font-size: 14px; }
+  .more a { color: inherit; font-weight: 700; }
+</style>
+</head>
+<body data-theme="engiin">
+<div class="wrap">
+  <p class="brand">LA PARADISO</p>
+  <h1 id="title">Мэндчилгээгээ бичээрэй 🌸</h1>
+  <p class="lead">Таны бичсэн үг коридорын дэлгэцэнд хөвж гарна.</p>
+
+  <form class="box" id="form" novalidate>
+    <div class="field">
+      <label for="msg">Мэндчилгээ</label>
+      <textarea id="msg" maxlength="100" placeholder="Жишээ: Ээж ээ, хайртай шүү 💐" required></textarea>
+      <div class="count" id="count">0 / 100</div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="field">
+      <label for="name">Нэр <span class="opt">(заавал биш)</span></label>
+      <input id="name" maxlength="24" autocomplete="off" placeholder="Жишээ: Номин">
+    </div>
+    <p class="warn">⚠️ Энэ мэндчилгээ олон нийтэд харагдана. Утасны дугаар, хаяг, хувийн мэдээлэл бүү бичээрэй.</p>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="send" id="send" type="submit">Дэлгэц рүү илгээх 💌</button>
+  </form>
+
+  <div class="box done" id="done" hidden>
+    <p class="big" id="doneIcon">🎉</p>
+    <h2 id="doneTitle">Дэлгэцэнд гарлаа!</h2>
+    <p id="doneText">Дэлгэц рүү хараарай 👀</p>
+    <div class="quote" id="doneQuote"></div>
+    <button class="again" id="again" type="button">Дахин бичих</button>
+  </div>
+
+  <p class="more">Цэцэг бэлэглэх үү? <a href="/zagvar">Бэлэн баглаанууд →</a></p>
+</div>
+<script>
+(function () {
+  'use strict';
+  var THEMES = {
+    engiin:    { title: 'Мэндчилгээгээ бичээрэй 🌸', chips: ['Ээж ээ, хайртай шүү 💐', 'Сайхан өдөр болоорой 🌼', 'Найз минь, чи гайхалтай 🌷'] },
+    valentine: { title: 'Валентины мэндчилгээ 💕', chips: ['Хайр минь, чамдаа хайртай 💕', 'Чи миний зүрх ❤️', 'Хамт байгаадаа баяртай байна 🌹'] },
+    march8:    { title: 'Мартын 8-ны мэндчилгээ 🌷', chips: ['Ээж ээ, баярын мэнд! 🌷', 'Эгч минь, баярын мэнд 💐', 'Бүх эмэгтэйчүүддээ баярын мэнд 🌸'] },
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var msg = $('msg'), nameEl = $('name'), err = $('err'), send = $('send');
+
+  // Төхөөрөмжийн токен — нэг утаснаас хэт олон удаа илгээхийг хязгаарлахад
+  var device = '';
+  try {
+    device = localStorage.getItem('lp_wall_dev') || '';
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(device)) {
+      var a = new Uint8Array(12); crypto.getRandomValues(a);
+      device = Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      localStorage.setItem('lp_wall_dev', device);
+    }
+  } catch (e) { device = ''; }
+
+  function setTheme(t) {
+    var th = THEMES[t] || THEMES.engiin;
+    document.body.dataset.theme = THEMES[t] ? t : 'engiin';
+    $('title').textContent = th.title;
+    var chips = $('chips'); chips.textContent = '';
+    th.chips.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = c;
+      b.onclick = function () { msg.value = c; update(); msg.focus(); };
+      chips.appendChild(b);
+    });
+  }
+  var forced = new URLSearchParams(location.search).get('theme');
+  setTheme(forced);
+  fetch('/api/wall/feed' + (forced ? '?theme=' + encodeURIComponent(forced) : ''), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { if (d && d.theme) setTheme(d.theme); })
+    .catch(function () {});
+
+  function update() { $('count').textContent = msg.value.length + ' / 100'; err.hidden = true; }
+  msg.addEventListener('input', update);
+
+  function showError(t) { err.textContent = t; err.hidden = false; }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = msg.value.trim();
+    if (!text) { showError('Мэндчилгээгээ бичнэ үү.'); msg.focus(); return; }
+    send.disabled = true; send.textContent = 'Илгээж байна…';
+    fetch('/api/wall', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, name: nameEl.value.trim(), device: device }),
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (x.ok && (x.d.status === 'shown' || x.d.status === 'pending')) return done(x.d.status, text, nameEl.value.trim());
+        showError(x.d.error || 'Илгээж чадсангүй. Дахин оролдоно уу.');
+      })
+      .catch(function () { showError('Интернэт холболтоо шалгаад дахин оролдоно уу.'); })
+      .finally(function () { send.disabled = false; send.textContent = 'Дэлгэц рүү илгээх 💌'; });
+  });
+
+  function done(status, text, name) {
+    var shown = status === 'shown';
+    $('doneIcon').textContent = shown ? '🎉' : '⏳';
+    $('doneTitle').textContent = shown ? 'Дэлгэцэнд гарлаа!' : 'Хүлээн авлаа!';
+    $('doneText').textContent = shown ? 'Дэлгэц рүү хараарай 👀' : 'Ажилтан шалгаад удахгүй дэлгэцэнд гаргана.';
+    $('doneQuote').textContent = '“' + text + '”' + (name ? ' — ' + name : '');
+    $('form').hidden = true; $('done').hidden = false;
+  }
+  $('again').onclick = function () {
+    msg.value = ''; update();
+    $('done').hidden = true; $('form').hidden = false; msg.focus();
+  };
+})();
+</script>
+</body>
+</html>

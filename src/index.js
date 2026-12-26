@@ -14,6 +14,7 @@ import { ubToday, addDays } from './utils/periods.js';
 import { handleWebOrder } from './handlers/webOrder.js';
 import { handleWebChat } from './handlers/webChat.js';
 import { handleCreateGreeting, handleGetGreeting } from './handlers/greeting.js';
+import { handleWallPost, handleWallFeed, handleWallQr } from './handlers/wall.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -41,6 +42,13 @@ app.get('/kiosk', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'kiosk.html')
 app.get('/m/:id', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'mendchilgee.html')));
 app.post('/api/kiosk/greetings', handleCreateGreeting);
 app.get('/api/greetings/:id', handleGetGreeting);
+
+// --- Мэндчилгээний хана: коридорын дэлгэц (/hana) ← утаснаас бичих (/w) ---
+app.get('/hana', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'hana.html')));
+app.get('/w', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'w.html')));
+app.post('/api/wall', handleWallPost);
+app.get('/api/wall/feed', handleWallFeed);
+app.get('/api/wall/qr', handleWallQr);
 app.get('/chat.js', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'chat.js'), { maxAge: '10m' }));
 
 // --- Их зарагддаг цэцгийн эрэмбэ (пиксел баглааны сайтад) ---

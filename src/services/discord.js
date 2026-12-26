@@ -9,11 +9,13 @@ import { handleStockInteraction, handleInvoiceMessage } from '../discord/stock.j
 import { handleCountInteraction } from '../discord/count.js';
 import { handleSalaryInteraction } from '../discord/salary.js';
 import { handleReconcileInteraction } from '../discord/reconcile.js';
+import { handleWallInteraction } from '../discord/wall.js';
 
 export { salaryPeople } from '../discord/client.js';
 export { notifyNewOrder, notifyWebOrder } from '../discord/orders.js';
 export { notifyTransaction } from '../discord/bank.js';
 export { sendTulgaltReport } from '../discord/reconcile.js';
+export { notifyWallPost } from '../discord/wall.js';
 export { sendDailyReport, sendHaaltReminder, sendBaraaReminder } from '../discord/shop.js';
 export { sendToollogoReminder } from '../discord/count.js';
 export { sendSalaryReminder, sendSalaryPayReminder } from '../discord/salary.js';
@@ -57,7 +59,7 @@ export async function startDiscord() {
   client.on('interactionCreate', async (interaction) => {
     // Модуль бүр өөрийн autocomplete, цэс/товч, modal, командыг хариулна (true = боловсруулсан).
     // Autocomplete: bank, loans өөрийн командыг, salary үлдсэн бүгдийг (tsalin-unelgee) хариулдаг тул salary нь тэдний дараа байна.
-    for (const handle of [handleBankInteraction, handleLoanInteraction, handleShopInteraction, handleStockInteraction, handleCountInteraction, handleSalaryInteraction, handleReconcileInteraction]) {
+    for (const handle of [handleWallInteraction, handleBankInteraction, handleLoanInteraction, handleShopInteraction, handleStockInteraction, handleCountInteraction, handleSalaryInteraction, handleReconcileInteraction]) {
       if (await handle(interaction)) return;
     }
   });

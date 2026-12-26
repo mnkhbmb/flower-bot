@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import { normalizeGreeting, greetingIdFrom } from '../src/utils/greeting.js';
+import { normalizeWallPost, hardBlock, WALL_THEMES } from '../src/utils/wall.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -85,6 +86,35 @@ app.get('/api/greetings/:id', (req, res) => {
   if (req.params.id === 'err50000') return res.status(500).json({ error: 'server' });
   return g ? res.json(g) : res.status(404).json({ error: 'not_found' });
 });
+
+// Мэндчилгээний хана — /hana?data=demo|worst|one|empty|huge&theme=valentine|march8|engiin, /w
+// AI-ын оронд: "шалга" гэсэн үгтэй бол pending, "татгалз" бол rejected, бусад нь шууд гарна.
+// Устгалтыг шалгах: POST /dev/wall/hide/<id>  (дэлгэцээс 4 секундын дотор алга болох ёстой)
+const WALL = JSON.parse(fs.readFileSync(path.join(FIX_DIR, 'wall-posts.json'), 'utf8'));
+const wallLive = [];          // /w-ээс ирсэн (demo төлөвт нэмэгдэнэ)
+const wallHidden = new Set();
+app.get('/hana', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'hana.html')));
+app.get('/w', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'w.html')));
+app.get('/api/wall/feed', (req, res) => {
+  const st = stateOf(req);
+  const base = st === 'demo' ? [...wallLive, ...WALL.demo] : WALL[st] || [];
+  const theme = WALL_THEMES.includes(req.query.theme) ? req.query.theme : 'engiin';
+  res.set('Cache-Control', 'no-store').json({ theme, items: base.filter(p => !wallHidden.has(p.id)).slice(0, 40) });
+});
+app.get('/api/wall/qr', async (req, res) => {
+  res.type('image/svg+xml').send(await QRCode.toString(`${req.protocol}://${req.get('host')}/w`, { type: 'svg', errorCorrectionLevel: 'M', margin: 1 }));
+});
+app.post('/api/wall', express.json(), (req, res) => {
+  const r = normalizeWallPost(req.body);
+  if (!r.ok) return res.status(400).json({ error: r.error });
+  const b = hardBlock(`${r.value.message} ${r.value.name}`);
+  if (!b.ok) return res.status(400).json({ status: 'rejected', error: b.error });
+  if (/татгалз/i.test(r.value.message)) return res.status(400).json({ status: 'rejected', error: 'Энэ мэндчилгээг дэлгэцэнд гаргах боломжгүй.' });
+  if (/шалга/i.test(r.value.message)) return res.json({ status: 'pending' });
+  wallLive.unshift({ id: greetingIdFrom(crypto.randomBytes(6)), ...r.value, at: Date.now() });
+  res.json({ status: 'shown' });
+});
+app.post('/dev/wall/hide/:id', (req, res) => { wallHidden.add(req.params.id); res.json({ ok: true }); });
 
 const port = Number(process.env.BREAK_UI_PORT || 3100);
 app.listen(port, () => console.log(`break-ui: http://localhost:${port}/zagvar?data=worst`));

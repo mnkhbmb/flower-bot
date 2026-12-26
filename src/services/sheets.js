@@ -65,6 +65,13 @@ async function ensureLoaded() {
   return doc;
 }
 
+// Үйлчлүүлэгчийн бичсэн текст "=", "+", "-", "@"-аар эхэлбэл Sheets үүнийг томьёо гэж
+// уншина (addRow нь USER_ENTERED). Урд нь ' тавьбал энгийн текст болж, нүдэнд харагдахгүй.
+function safeText(v) {
+  const t = String(v ?? '');
+  return /^[=+\-@]/.test(t) ? `'${t}` : t;
+}
+
 // Дараагийн захиалгын дугаар үүсгэх (ЗАХ-001, ЗАХ-002...)
 async function nextOrderId(sheet) {
   const rows = await sheet.getRows();
@@ -82,18 +89,18 @@ export async function addOrder(order) {
   await sheet.addRow({
     'Захиалгын #': orderId,
     'Огноо': today,
-    'Харилцагч': order.name || '',
+    'Харилцагч': safeText(order.name),
     'Утас': order.phone || '',
-    'Цэцэг / Баглаа': order.flower || '',
+    'Цэцэг / Баглаа': safeText(order.flower),
     'Тоо': order.qty || '',
     'Нэгж үнэ': order.unitPrice || '',
     'Хүргэлт эсэх': order.delivery ? 'Тийм' : 'Үгүй',
-    'Хаяг': order.address || '',
+    'Хаяг': safeText(order.address),
     'Хүргэх огноо': order.deliveryDate || '',
     'Статус': 'Хүлээгдэж байна',
     'Төлбөр': 'Хүлээгдэж байна',
     'Эх сурвалж': order.source || 'FB Messenger',
-    'Тэмдэглэл': order.note || '',
+    'Тэмдэглэл': safeText(order.note),
   });
 
   return { ...order, orderId, date: today };
@@ -1039,7 +1046,7 @@ async function greetingSheet(d, create) {
 export async function saveGreeting({ id, date, theme, to, from, message }) {
   const d = await ensureLoaded();
   const sheet = await greetingSheet(d, true);
-  await sheet.addRow({ 'ID': id, 'Огноо': date, 'Загвар': theme, 'Хэнд': to, 'Мэндчилгээ': message, 'Хэнээс': from });
+  await sheet.addRow({ 'ID': id, 'Огноо': date, 'Загвар': theme, 'Хэнд': to, 'Мэндчилгээ': message, 'Хэнээс': from }, { raw: true });
   const g = { id, date, theme, to, from, message };
   greetingCache.set(id, g);
   return g;
@@ -1072,4 +1079,49 @@ export async function getGreeting(id) {
   }
   await greetingsLoading;
   return greetingCache.get(id) || null;
+}
+
+// ===== МЭНДЧИЛГЭЭНИЙ ХАНА (/hana) =====
+// Олон нийтийн маягтаас ирдэг тул бүх бичилт raw (томьёо болж уншигдахгүй).
+const WALL_HEADERS = ['ID', 'Огноо', 'Цаг', 'Загвар', 'Нэр', 'Мэндчилгээ', 'Төлөв'];
+const WALL_STATUS = { shown: 'Гарсан', pending: 'Шалгах', hidden: 'Устгасан', rejected: 'Татгалзсан' };
+const WALL_STATUS_BACK = Object.fromEntries(Object.entries(WALL_STATUS).map(([k, v]) => [v, k]));
+
+async function wallSheet(d, create) {
+  let sheet = findSheet(d, 'Хана');
+  if (!sheet && create) sheet = await d.addSheet({ title: 'Хана', headerValues: WALL_HEADERS });
+  return sheet;
+}
+
+export async function saveWallPost({ id, date, time, theme, name, message, status }) {
+  const d = await ensureLoaded();
+  const sheet = await wallSheet(d, true);
+  await sheet.addRow({
+    'ID': id, 'Огноо': date, 'Цаг': time, 'Загвар': theme, 'Нэр': name,
+    'Мэндчилгээ': message, 'Төлөв': WALL_STATUS[status] || status,
+  }, { raw: true });
+}
+
+export async function loadWallPosts() {
+  const d = await ensureLoaded();
+  const sheet = await wallSheet(d, false);
+  if (!sheet) return [];
+  const rows = await sheet.getRows();
+  return rows.map(r => ({
+    id: String(r.get('ID') || '').trim(),
+    date: r.get('Огноо') || '', time: r.get('Цаг') || '', theme: r.get('Загвар') || '',
+    name: r.get('Нэр') || '', message: r.get('Мэндчилгээ') || '',
+    status: WALL_STATUS_BACK[r.get('Төлөв')] || 'hidden',
+  })).filter(p => p.id && p.message);
+}
+
+export async function setWallPostStatus(id, status) {
+  const d = await ensureLoaded();
+  const sheet = await wallSheet(d, false);
+  if (!sheet) throw new Error('Хана tab олдсонгүй');
+  const rows = await sheet.getRows();
+  const row = rows.find(r => String(r.get('ID') || '').trim() === id);
+  if (!row) throw new Error(`Мөр олдсонгүй: ${id}`);
+  row.set('Төлөв', WALL_STATUS[status] || status);
+  await row.save({ raw: true });
 }

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>La Paradiso · Мэндчилгээний хана</title>
+<link rel="icon" href="/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@500;600;700&family=Montserrat:wght@800&display=swap">
+<style>
+  /* Коридорын босоо дэлгэц (1080×1920). Бүх хэмжээ vw/vh-ээр — ямар ч дэлгэцэнд ижил харагдана.
+     3–5 метрийн зайнаас уншигдах: цөөн, том мэндчилгээ. Хөдөлгөөн зөвхөн transform/opacity. */
+  :root { --bg: #FDF0F2; --bg2: #F9DCE2; --ink: #2B1A1D; --muted: #7A5F65; --card: #FFFDF8; --accent: #E23B41; --line: #2B1A1D; }
+  body[data-theme="valentine"] { --bg: #5A0F24; --bg2: #8E1B3C; --ink: #FFF1F4; --muted: #F4B6C6; --card: #FFF6F8; --accent: #FF4F7B; }
+  body[data-theme="march8"]    { --bg: #FFF4E4; --bg2: #FFE0EA; --ink: #2D2A1C; --muted: #6E6A4E; --card: #FFFFFF; --accent: #D9467A; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%); color: var(--ink); cursor: none;
+         font-family: "Golos Text", system-ui, sans-serif; display: flex; flex-direction: column; }
+
+  .sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .sky span { position: absolute; bottom: -6vh; font-size: 3.2vw; opacity: .55; will-change: transform; animation: drift linear infinite; }
+  @keyframes drift { to { transform: translate3d(var(--dx, 0), -115vh, 0) rotate(var(--rot, 40deg)); } }
+
+  header { position: relative; z-index: 2; text-align: center; padding: 3.2vh 5vw 1.2vh; }
+  .brand { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; letter-spacing: .3em; font-size: 2.2vw; color: var(--accent); margin: 0; }
+  h1 { font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 6.6vw; line-height: 1.1; margin: .6vh 0 0; text-wrap: balance; }
+  .sub { margin: .8vh 0 0; font-size: 2.8vw; color: var(--muted); font-weight: 600; }
+
+  .stage { position: relative; z-index: 1; flex: 1; overflow: hidden;
+           -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 90%, transparent 100%);
+                   mask-image: linear-gradient(180deg, transparent 0, #000 7%, #000 90%, transparent 100%); }
+  .note { position: absolute; top: 0; left: 0; width: 44vw; padding: 2.2vw 2.6vw 2vw; background: var(--card); color: #2B1A1D;
+          border: .35vw solid var(--line); box-shadow: .9vw .9vw 0 rgba(0,0,0,.28); will-change: transform; }
+  .note .msg { margin: 0; font-size: 3.6vw; line-height: 1.28; font-weight: 600; overflow-wrap: anywhere; }
+  .note .name { margin: 1.2vw 0 0; font-size: 2.6vw; color: #7A5F65; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+  .note .name::before { content: "— "; }
+  .note.new { border-color: var(--accent); box-shadow: 0 0 0 .6vw var(--accent), .9vw .9vw 0 rgba(0,0,0,.28); }
+  .note.new::before { content: "✨ Дөнгөж сая"; position: absolute; top: -2.4vw; left: 2vw; padding: .5vw 1.4vw; font-size: 2.2vw; font-weight: 700;
+                      background: var(--accent); color: #fff; border: .3vw solid var(--line); }
+
+  footer { position: relative; z-index: 2; display: flex; align-items: center; gap: 4vw; margin: 0 5vw 3.5vh; padding: 3vw;
+           background: #fff; color: #2B1A1D; border: .45vw solid var(--line); box-shadow: 1.2vw 1.2vw 0 rgba(0,0,0,.3); }
+  .qr { flex: none; width: 38vw; height: 38vw; display: block; image-rendering: pixelated; }
+  .cta { min-width: 0; }
+  .cta .big { margin: 0; font-family: "Montserrat", system-ui, sans-serif; font-weight: 800; font-size: 5vw; line-height: 1.12; text-wrap: balance; }
+  .cta .small { margin: 2vw 0 0; font-size: 3vw; line-height: 1.3; font-weight: 600; color: #7A5F65; text-wrap: balance; }
+  .cta .arrow { display: inline-block; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateX(-1.2vw); } }
+</style>
+</head>
+<body data-theme="engiin">
+<div class="sky" id="sky" aria-hidden="true"></div>
+<header>
+  <p class="brand">LA PARADISO</p>
+  <h1 id="title">Мэндчилгээний хана 🌸</h1>
+  <p class="sub" id="sub">Хайртай хүндээ хэлэх үгээ энд үлдээгээрэй</p>
+</header>
+<main class="stage" id="stage" aria-live="off"></main>
+<footer>
+  <img class="qr" id="qr" src="/api/wall/qr" alt="QR код">
+  <div class="cta">
+    <p class="big"><span class="arrow">👈</span> Утсаараа уншуулаад мэндчилгээгээ бичээрэй</p>
+    <p class="small">Таны мэндчилгээ энэ дэлгэцэнд хөвж гарна 💌</p>
+  </div>
+</footer>
+<script>
+(function () {
+  'use strict';
+  var THEMES = {
+    engiin:    { title: 'Мэндчилгээний хана 🌸', sub: 'Хайртай хүндээ хэлэх үгээ энд үлдээгээрэй', sky: ['🌸', '🌼', '🍃', '🌷'],
+                 fill: ['Өнөөдөр хэн нэгэнд цэцэг бэлэглээрэй 🌸', 'Хайртай хүмүүстээ хайртай гэдгээ хэлээрэй 💐', 'Сайхан өдөр болоорой! 🌼', 'Ээж ээ, хайртай шүү 💗', 'Найз минь, чи гайхалтай 🌷'] },
+    valentine: { title: 'Валентины мэнд 💕', sub: 'Хайртай хүндээ хэлэх үгээ энд үлдээгээрэй', sky: ['💕', '💗', '🌹', '❤️'],
+                 fill: ['Хайр минь, чамдаа хайртай 💕', 'Чамтай хамт байх өдөр бүр баяр 🌹', 'Миний зүрх чинийх ❤️', 'Хайр дүүрэн Валентин болоорой 💗', 'Чи миний хамгийн сайхан бэлэг 💝'] },
+    march8:    { title: 'Мартын 8-ны мэнд 🌷', sub: 'Ээж, эгч, найз, хань — бүх эмэгтэйчүүддээ', sky: ['🌷', '🌸', '🌼', '💐'],
+                 fill: ['Ээж ээ, баярын мэнд! Хайртай шүү 🌷', 'Бүх эмэгтэйчүүддээ баярын мэнд хүргэе 💐', 'Эгч минь, чи миний бахархал 🌸', 'Хаврын баярын мэнд 🌼', 'Хайрт ханьдаа — баярын мэнд 💗'] },
+  };
+  var url = new URLSearchParams(location.search);
+  var forcedTheme = url.get('theme');
+  var POLL_MS = 4000, SPEED = 0.035; // секундэд дэлгэцийн өндрийн 3.5% (~28 секундэд гатална)
+  var stage = document.getElementById('stage');
+  var theme = '';
+  var items = [];          // серверээс ирсэн (шинэ нь эхэнд)
+  var newestAt = null;     // хамгийн сүүлд харсан мэндчилгээний цаг (эхний ачаалалт "шинэ" биш)
+  var reloadDue = false;
+  var queue = [];          // шинээр ирсэн, хараахан гараагүй
+  var pointer = 0;         // давтан гаргах дараалал
+  var lanes = [null, null];
+  var lastSpawn = 0, laneFlip = 0;
+
+  function setTheme(t) {
+    if (!THEMES[t] || t === theme) return;
+    theme = t;
+    document.body.dataset.theme = t;
+    document.getElementById('title').textContent = THEMES[t].title;
+    document.getElementById('sub').textContent = THEMES[t].sub;
+    buildSky();
+  }
+
+  function buildSky() {
+    var sky = document.getElementById('sky');
+    sky.textContent = '';
+    var icons = THEMES[theme].sky;
+    for (var i = 0; i < 14; i++) {
+      var s = document.createElement('span');
+      s.textContent = icons[i % icons.length];
+      s.style.left = (Math.random() * 96) + 'vw';
+      s.style.animationDuration = (22 + Math.random() * 18) + 's';
+      s.style.animationDelay = (-Math.random() * 40) + 's';
+      s.style.setProperty('--dx', (Math.random() * 16 - 8) + 'vw');
+      s.style.setProperty('--rot', (Math.random() * 120 - 60) + 'deg');
+      sky.appendChild(s);
+    }
+  }
+
+  function onScreen() {
+    var ids = {};
+    stage.querySelectorAll('.note').forEach(function (n) { ids[n.dataset.id] = true; });
+    return ids;
+  }
+
+  // Дэлгэцэнд гарах дараагийн мэндчилгээ: шинэ → өмнөхүүдийг ээлжлэн → цөөн бол дэлгүүрийн мэндчилгээ
+  function nextPost() {
+    if (queue.length) return queue.shift();
+    var pool = items.slice();
+    if (pool.length < 6) {
+      THEMES[theme].fill.forEach(function (m, i) { pool.push({ id: 'fill-' + theme + '-' + i, message: m, name: 'La Paradiso', filler: true }); });
+    }
+    var busy = onScreen();
+    for (var k = 0; k < pool.length; k++) {
+      var p = pool[(pointer + k) % pool.length];
+      if (!busy[p.id]) { pointer = (pointer + k + 1) % pool.length; return p; }
+    }
+    return null;
+  }
+
+  function spawn(post, lane, isNew, progress) {
+    var el = document.createElement('div');
+    el.className = 'note' + (isNew ? ' new' : '');
+    el.dataset.id = post.id;
+    var msg = document.createElement('p');
+    msg.className = 'msg';
+    msg.textContent = post.message;
+    el.appendChild(msg);
+    if (post.name) {
+      var nm = document.createElement('p');
+      nm.className = 'name';
+      nm.textContent = post.name;
+      el.appendChild(nm);
+    }
+    el.style.visibility = 'hidden';
+    stage.appendChild(el);
+    var W = stage.clientWidth, H = stage.clientHeight, h = el.offsetHeight, w = el.offsetWidth;
+    var slot = (W - 2 * w) / 3;                       // хоёр эгнээний хоорондын зай
+    var x = lane === 0 ? slot * (0.6 + Math.random() * 0.6) : W - w - slot * (0.6 + Math.random() * 0.6);
+    var tilt = (Math.random() * 4 - 2).toFixed(2);
+    var dist = H + h;
+    var duration = dist / (H * SPEED) * 1000;
+    el.style.visibility = '';
+    var anim = el.animate([
+      { transform: 'translate3d(' + x + 'px,' + H + 'px,0) rotate(' + tilt + 'deg)' },
+      { transform: 'translate3d(' + x + 'px,' + (-h) + 'px,0) rotate(' + (-tilt) + 'deg)' },
+    ], { duration: duration, easing: 'linear', fill: 'forwards' });
+    if (progress) anim.currentTime = duration * progress;
+    anim.onfinish = function () { el.remove(); };
+    el._anim = anim;
+    lanes[lane] = el;
+  }
+
+  // Эгнээ чөлөөтэй эсэх: сүүлийн карт доороос бүрэн гараад 4% зай авсан бол
+  function laneFree(lane) {
+    var el = lanes[lane];
+    if (!el || !el.isConnected) return true;
+    var r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    return r.bottom < s.bottom - s.height * 0.04;
+  }
+
+  // Нээгдэх үед хоосон харагдахгүйн тул эхний картуудыг замын дунд хэсгээс эхлүүлнэ
+  var primed = false;
+  function prime() {
+    primed = true;
+    [0.78, 0.56, 0.34, 0.12].forEach(function (pr, i) {
+      var post = nextPost();
+      if (post) spawn(post, i % 2, false, pr);
+    });
+    laneFlip = 0;
+    lastSpawn = performance.now();
+  }
+
+  function tick() {
+    if (!primed) return;
+    var now = performance.now();
+    if (now - lastSpawn < 2600) return;
+    for (var i = 0; i < 2; i++) {
+      var lane = (laneFlip + i) % 2;
+      if (!laneFree(lane)) continue;
+      var isNew = queue.length > 0;
+      var post = nextPost();
+      if (!post) return;
+      spawn(post, lane, isNew);
+      laneFlip = lane + 1;
+      lastSpawn = now;
+      return;
+    }
+  }
+
+  function removeGone(ids) {
+    stage.querySelectorAll('.note').forEach(function (n) {
+      if (n.dataset.id.indexOf('fill-') === 0 || ids[n.dataset.id]) return;
+      if (n._gone) return;
+      n._gone = true;
+      n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).onfinish = function () {
+        if (n._anim) n._anim.cancel();
+        n.remove();
+      };
+    });
+    queue = queue.filter(function (p) { return ids[p.id]; });
+  }
+
+  function poll() {
+    var q = forcedTheme ? '?theme=' + encodeURIComponent(forcedTheme) : '';
+    var opts = { cache: 'no-store' };
+    if (window.AbortSignal && AbortSignal.timeout) opts.signal = AbortSignal.timeout(10000);   // гацсан хүсэлт шинэчлэлтийг зогсоохгүй
+    fetch('/api/wall/feed' + q, opts)
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        setTheme(d.theme);
+        var list = Array.isArray(d.items) ? d.items : [];
+        var ids = {};
+        list.forEach(function (p) { ids[p.id] = true; });
+        // Шинэ = өмнө харснаас хойш дэлгэцэнд гарсан (устгалтаар 41 дэх нь орж ирэхэд "шинэ" болохгүй)
+        var maxAt = list.reduce(function (m, p) { return Math.max(m, p.at || 0); }, 0);
+        if (newestAt !== null) {
+          list.slice().reverse().forEach(function (p) { if ((p.at || 0) > newestAt) queue.push(p); });
+        }
+        newestAt = Math.max(newestAt || 0, maxAt);
+        items = list;
+        removeGone(ids);
+        if (!primed) prime();
+        if (reloadDue) location.reload();   // зөвхөн сервер хэвийн хариулсан үед (deploy-ийн алдааны хуудсанд гацахгүй)
+      })
+      .catch(function () { /* сүлжээ тасарвал одоо байгаагаа үргэлжлүүлнэ */ })
+      .finally(function () { setTimeout(poll, POLL_MS); });
+  }
+
+  // QR ачаалж чадаагүй бол хэдэн секундын дараа дахин
+  var qr = document.getElementById('qr');
+  qr.onerror = function () { setTimeout(function () { qr.src = '/api/wall/qr?t=' + Date.now(); }, 5000); };
+
+  // Дэлгэц унтахаас сэргийлнэ (дэмждэг бол)
+  function wake() { try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {} }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+  wake();
+
+  // Хэд хоног асаалттай байх тул 12 цаг тутам хуудсыг шинэчилнэ
+  setTimeout(function () { reloadDue = true; }, 12 * 3600e3);
+
+  setTheme(THEMES[forcedTheme] ? forcedTheme : 'engiin');
+  poll();
+  setInterval(tick, 500);
+  setTimeout(function () { if (!primed) prime(); }, 6000);   // сервер хариулахгүй бол дэлгүүрийн мэндчилгээгээр
+})();
+</script>
+</body>
+</html>
